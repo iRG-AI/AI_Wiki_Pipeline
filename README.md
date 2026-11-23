@@ -499,6 +499,7 @@ scripts/run_all_tests.sh             # 20종 (all | js | py) — 마지막 줄 R
 
 | 버전 | 날짜 | 제목 |
 | :-- | :--- | :--- |
+| **[v4.22.7](docs/changelog/2026-11.md#v4-22-7)** | 2026-11-23 | **꿀팁 제목 2건 보정 — 홍익인간 자리표시 제목 (장부 값만)** |
 | **[v4.22.6](docs/changelog/2026-11.md#v4-22-6)** | 2026-11-23 | **등급 되돌림 1건 wpKEY8OOfOI exclude → keep (장부 값만)** |
 | **[v4.22.5](docs/changelog/2026-11.md#v4-22-5)** | 2026-11-15 | **⚙️ verifier effort high → medium, 모델 Opus 유지 ([XP-MAC-1115-01])** |
 | **[v4.22.4](docs/changelog/2026-11.md#v4-22-4)** | 2026-11-15 | **📝 PM 세션 간은 항상 직접 메시지 ([PM-1115])** |
