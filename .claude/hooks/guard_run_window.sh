@@ -2,7 +2,7 @@
 # guard_run_window.sh — 정시 실행 창·실행 중에는 장부 쓰기·launchd 조작·코드 편집을 막는다.
 # 등록: .claude/settings.json → hooks.PreToolUse (matcher Bash|Edit|Write|MultiEdit). 해당 없으면 즉시 통과(exit 0).
 #   ① Bash: 장부·시트·Wiki 를 크게 쓰는 명령(--apply · --full 인자 · migrate_library · library.db 쓰기)·launchctl 조작
-#           → 매시 분 50~59 · 00~20 이면 막음 (CLAUDE.md 「정시 실행 창」 매시 적용 규칙)
+#           → 매시 분 50~59 · 00~20 이면 막음 (.claude/pm/PM_ROLE.md 5절 「시간 창」 매시 적용 규칙)
 #   ② Edit/Write: 코드·plist(.js .py .sql .gs .sh .plist, .claude/·docs/ 제외)
 #           → 정시 실행(00·06·12·18시) 전 10분 ~ 후 20분, wiki-ingest(17:25~17:50) 창이면 막음
 #   ①② 공통: scheduler.js · wiki_ingest.py · sync_obsidian.py 가 돌고 있으면 막음
@@ -25,7 +25,7 @@ run_window() {
 running() {
   ps -axo ucomm=,args= 2>/dev/null | awk '{c=$1; sub(/.*\//,"",c)} (c=="node" || c ~ /^[Pp]ython/) && /scheduler\.js|wiki_ingest\.py|sync_obsidian\.py/ {f=1} END{exit !f}'
 }
-block() { echo "실행 창 보호: $1 — 지금 ${now}. $2 (guard_run_window.sh, CLAUDE.md 「정시 실행 창」)" >&2; exit 2; }
+block() { echo "실행 창 보호: $1 — 지금 ${now}. $2 (guard_run_window.sh, .claude/pm/PM_ROLE.md 5절 「시간 창」)" >&2; exit 2; }
 
 case "$tool" in
   Bash)
