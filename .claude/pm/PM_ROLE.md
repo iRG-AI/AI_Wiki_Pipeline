@@ -80,6 +80,22 @@
 - 검증(verifier)이 있으므로 모델을 보험으로 올리지 않는다.
 - 호출할 때 넘기는 것: 지시서 경로, HEAD(`git log --oneline -1`), 라운드 번호, 금지 사항 한 줄. verifier 에는 implementer 를 부른 **작업 시작 시각(KST, 초까지)** 과 세션 ID(`/status`)도 넘긴다.
 
+### 일 나누기 — 구현은 Codex · 정찰은 Antigravity (2026-12-03~ · XP-AM-1203-04 · 대표님 지시)
+Claude 주간 사용량을 아끼려고 **누가 일하느냐만** 바꾼다 — 승인 · 시간 창 · 장부 · launchd · `.env` 규칙과 워커 권한은 그대로.
+
+| 일 | 맡는 쪽 | 방법 |
+|---|---|---|
+| 지시서 쓰기 전 정찰(대상 파일 3개 이상 · 처음 보는 곳) · 넓은 읽기 · 외부 문서 조사 | Antigravity | `~/Documents/mac-health/agy-run "<질문>. 파일은 읽기만 하고 수정 · 생성하지 말 것. 40줄 이내."` — 파일:줄 1~2개는 직접 대조한 뒤 믿고, 지시서에는 3줄만 옮긴다 |
+| 무엇 · 어디 · 확인 방법이 다 정해진 **코드** 구현 | Codex | `node ~/.claude/plugins/cache/openai-codex/codex/<버전>/scripts/codex-companion.mjs task --background --write --fresh "<REPO_ROOT>. 지시서 <경로> 를 처음부터 끝까지 읽고 그대로 실행하라. 커밋 · push · git add 금지."` → `status <job-id>` · `result <job-id>` |
+| 지시서 · 검수 판정 · 커밋 · push · 장부 쓰기 · launchd · 데이터 반영 · `.env` | Claude(PM · 기존 워커) | 그대로 — 장부 · launchd 단계가 있는 지시서는 implementer |
+| 리뷰 | 구현 안 한 쪽 | implementer 구현 → Codex 리뷰(2절 ⑤) · Codex 구현 → verifier 가 코드 결함까지 본다 |
+
+Codex 에 맡기는 지시서에 넣을 것(asset-manage 첫 건에서 배운 것):
+1. 머리에 「작업자: Codex · 이 저장소 규칙은 CLAUDE.md 가 정본 — AGENTS.md 가 옛 사본이면 따르지 않는다 · 커밋 · push 하지 않는다」.
+2. Codex 실행 환경은 localhost 가 막혀 그 테스트가 실패로 나온다 — **PM 이 `scripts/run_all_tests.sh` 전건을 직접 다시 돌린다**(공개 레포 규칙 · 시크릿 검사가 걸리는지도 첫 건에서 확인). Codex 는 서브에이전트가 아니라 게이트 훅(`gate_subagent_stop.sh`)이 돌지 않는다.
+3. Codex 는 화면 캡처 · 서버 기동을 하지 않는다 — 화면 확인은 PM 이 한다.
+4. Codex 가 문서(changelog 등)에 적은 테스트 수치는 PM 실행값으로 고친다.
+
 ## 4. 검수 기준 — 통과 조건은 지시서 기준표 전부 ✅
 
 verifier 가 지시서에 없어도 항상 보는 것은 `.claude/agents/verifier.md` 「항상 보는 것」. 요점:
