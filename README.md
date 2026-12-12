@@ -1,6 +1,6 @@
 # 🎬 YouTube + 📎 카카오톡·텔레그램 → 로컬 장부 → Obsidian LLM Wiki (+ 구글 시트 미러)
 
-**현재 버전: v4.25.0** (2026-12-13)
+**현재 버전: v4.25.1** (2026-12-13)
 
 YouTube 재생목록의 영상을 **Gemini AI**가 실제 영상을 보고 요약·분류하고, 카카오톡 '나와의 채팅'과 텔레그램 전용 봇 방에 공유해 둔 **AI 자료 링크**를 자동 수집하여
 맥 안의 **로컬 장부**(SQLite 파일 `data/library.db`)에 적재한 뒤, **Obsidian**으로 동기화해 하나의 **LLM Wiki** 지식베이스로 합성하는 자동화 파이프라인입니다.
@@ -15,7 +15,7 @@ YouTube 재생목록의 영상을 **Gemini AI**가 실제 영상을 보고 요�
 
 * **Agentic Tool**: Claude Code (Claude Desktop Code 탭) — 실행 PM `pm-wiki` + 워커 서브에이전트(implementer · verifier · investigator · scribe, `.claude/agents/`) · 훅 게이트(`.claude/hooks/`) · Cowork(claude.ai 프로젝트 — 정시 실행 관찰·상담)
 * **사용 AI 모델**: Claude Opus(PM · 검수 · 조사) · Claude Sonnet(구현) · Claude Haiku(문서 기록) — 파이프라인이 런타임에 쓰는 Gemini 모델은 「🛠️ 기술 스택」
-* **Coding Style**: **Vibe Coding** — 작업지시서(`docs/tasks/`) → 구현 → 기준표 검수 → 회귀 테스트 20종 → push. 보안·계정 보호 1순위, dry-run 기본, 실패 시 멈춤(fail-closed)
+* **Coding Style**: **Vibe Coding** — 작업지시서(`docs/tasks/`) → 구현 → 기준표 검수 → 회귀 테스트 21종 → push. 보안·계정 보호 1순위, dry-run 기본, 실패 시 멈춤(fail-closed)
 
 ---
 
@@ -306,10 +306,10 @@ AI_Wiki_Pipeline/
 │   ├── recategorize_tips.py           # (v4.9) 꿀팁 분류 보정 — 규칙이 매긴 카테고리·태그(+ v4.10 「기타」·태그 없음) 다시 매김 · 출처 호스트만 (dry-run 기본)
 │   ├── migrate_library.py             # (v4.5·v4.6) 장부 스키마 이전 1·2 → 3 (dry-run 기본, 백업 먼저)
 │   ├── clean_pending_queue.js         # 대기 큐 중복 제거 + dead-letter 격리
-│   ├── run_all_tests.sh               # 회귀 테스트 20종 한 번에 (마지막 줄 RESULT: 20/20 통과)
+│   ├── run_all_tests.sh               # 회귀 테스트 21종 한 번에 (마지막 줄 RESULT: 21/21 통과)
 │   ├── fake_gas_server.js             # (테스트) gas/sheet_mirror.gs 를 그대로 올린 가짜 Apps Script 서버
 │   ├── test_proposals.js · test_skill_review.py  # (v4.20) 제안함 · 매일 Wiki 검토 (가짜 claude·가짜 텔레그램)
-│   └── test_*.{js,py}                 # 회귀 테스트 20종 (네트워크 0회)
+│   └── test_*.{js,py}                 # 회귀 테스트 21종 (네트워크 0회)
 ├── legacy_scripts/                    # (v4.0) 은퇴한 노션 전제 스크립트 보관 (실행 대상 아님)
 ├── docs/tasks/                        # pm-wiki 작업지시서 (날짜-슬러그.md, 워커가 실행) + patches/
 ├── docs/cowork-project-instructions.md # 안내문 — 옛 Cowork 지침 사본(v2.5)은 git 이력에, 운영 지침은 claude.ai 프로젝트 설정
@@ -481,7 +481,7 @@ launchctl load ~/Library/LaunchAgents/com.irichgreen.ytsummarizer.plist
 ### 8. 회귀 테스트
 
 ```bash
-scripts/run_all_tests.sh             # 20종 (all | js | py) — 마지막 줄 RESULT: 20/20 통과, 실패하면 exit 1. 네트워크 0회, 실제 장부·Vault 무관
+scripts/run_all_tests.sh             # 21종 (all | js | py) — 마지막 줄 RESULT: 21/21 통과, 실패하면 exit 1. 네트워크 0회, 실제 장부·Vault 무관
 ```
 
 ---
@@ -500,6 +500,7 @@ scripts/run_all_tests.sh             # 20종 (all | js | py) — 마지막 줄 R
 
 | 버전 | 날짜 | 제목 |
 | :-- | :--- | :--- |
+| **[v4.25.1](docs/changelog/2026-12.md#v4-25-1)** | 2026-12-13 | **🔒 자동 후보 인증 오류 즉시 중단 보강 · 마이그레이션 테스트 · 회귀 21종 표기** |
 | **[v4.25.0](docs/changelog/2026-12.md#v4-25-0)** | 2026-12-13 | **🤖 자동 후보 결과를 텔레그램으로 — 완료 메시지 1줄 · 실패 알림** |
 | **[v4.24.0](docs/changelog/2026-12.md#v4-24-0)** | 2026-12-13 | **🤖 구독 채널 자동 후보 수집기 — 비교 기록만 (CC-1212-B)** |
 | **[v4.23.0](docs/changelog/2026-12.md#v4-23-0)** | 2026-12-13 | **🗄️ 장부 스키마 v4 — 구독 채널 자동 후보 테이블 2개 (CC-1212-A)** |

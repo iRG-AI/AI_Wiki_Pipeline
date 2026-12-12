@@ -145,6 +145,28 @@ function run(f, extra = {}) {
     });
   }
 
+  {
+    const f = fixture();
+    f.oauth = { async listSubscriptions() { throw new Error('Token refresh failed: 401 {"error":"unauthorized_client"}'); } };
+    const result = await run(f);
+    let rssCalls = 0;
+    const again = await run({ ...f, rssFetch: async () => { rssCalls++; return { status: 200, body: '' }; } });
+    check('토큰 갱신 401은 인증 중단 · 그날 다시 요청하지 않음', () => {
+      if (result.ok || !/인증/.test(result.error) || !again.skipped || rssCalls !== 0) throw new Error(JSON.stringify({ result, again }));
+    });
+  }
+
+  {
+    const f = fixture({ feedById: { UCAlpha: `<feed>${xmlEntry({ videoId: 'auth-x' })}</feed>` } });
+    const base = f.ytFetch;
+    f.ytFetch = async q => { if (q.includes('contentDetails')) throw new Error('YouTube API 오류 403: {"error":{}}'); return base(q); };
+    const result = await run(f);
+    const marked = f.db.prepare("SELECT value FROM meta WHERE key='auto_candidates_last_day'").get();
+    check('videos.list 403은 인증 중단 · 그날 다시 요청하지 않음', () => {
+      if (result.ok || !/인증/.test(result.error) || !marked) throw new Error(JSON.stringify({ result, marked }));
+    });
+  }
+
   for (const row of results) console.log(`${row.ok ? '✅' : '❌'} ${row.name}${row.ok ? '' : ` — ${row.error}`}`);
   const ok = results.filter(x => x.ok).length;
   console.log(`RESULT: ${ok}/${results.length} 통과`);

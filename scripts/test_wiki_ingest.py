@@ -307,7 +307,7 @@ check('장부 없음: 던짐 · 장부 안 만듦 · Vault 무변경', raised an
 # ═══ 7. migrate_library ═══
 root, vault = setup('mig')
 c = sqlite3.connect(ldb.DB_PATH)
-c.execute('DROP TABLE wiki_extract'); c.execute('PRAGMA user_version = 1'); c.commit(); c.close()
+c.execute('DROP TABLE wiki_extract'); c.execute('DROP TABLE auto_candidates'); c.execute('DROP TABLE auto_channels'); c.execute('PRAGMA user_version = 1'); c.commit(); c.close()
 try:
     run(); raised = ''
 except RuntimeError as e:
@@ -318,7 +318,7 @@ buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
     code = mig.main([])
 rj = json.loads(buf.getvalue().split('RESULT_JSON ')[1])
-check('migrate dry-run: 무변경 · missing [wiki_extract]', code == 0 and open(ldb.DB_PATH, 'rb').read() == b0 and rj['missing'] == ['wiki_extract'] and rj['dry_run'], str(rj))
+check('migrate dry-run: 무변경 · missing [wiki_extract · auto_channels · auto_candidates]', code == 0 and open(ldb.DB_PATH, 'rb').read() == b0 and sorted(rj['missing']) == ['auto_candidates', 'auto_channels', 'wiki_extract'] and rj['dry_run'], str(rj))
 buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
     code = mig.main(['--apply'])
@@ -326,6 +326,8 @@ rj = json.loads(buf.getvalue().split('RESULT_JSON ')[1])
 check('migrate --apply: v1 → v4 한 번에 · 행 수 그대로 · 백업 생김', code == 0 and rj['ok'] and rj['user_version'] == ldb.SCHEMA_VERSION == 4 and rj['rows'] == {'videos': 1, 'videos_dup': 0, 'tips': 0, 'meta': 0} and os.path.exists(rj['backup']), str(rj))
 bk = sqlite3.connect(rj['backup'])
 check('백업 사본은 v1 그대로', bk.execute('PRAGMA user_version').fetchone()[0] == 1); bk.close()
+c = sqlite3.connect(ldb.DB_PATH)
+check('v1 → v4 apply: 새 테이블 auto_channels · auto_candidates 생김', {'auto_channels', 'auto_candidates'} <= {x[0] for x in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}); c.close()
 code, out, r = run()
 check('이전 뒤 wiki_ingest 정상', code == 0 and r is not None)
 with contextlib.redirect_stdout(io.StringIO()):
@@ -345,7 +347,7 @@ check('스키마 파일 user_version = SCHEMA_VERSION', c.execute('PRAGMA user_v
 root, vault = setup('mig3')
 V2_SQL = re.sub(r',\n  -- v4\.6.*?summarized_at    TEXT[^\n]*\n', '\n', ldb.schema_sql(), flags=re.DOTALL).replace('PRAGMA user_version = 4', 'PRAGMA user_version = 2')
 os.remove(ldb.DB_PATH)
-c = sqlite3.connect(ldb.DB_PATH); c.executescript(V2_SQL)
+c = sqlite3.connect(ldb.DB_PATH); c.executescript(V2_SQL); c.execute('DROP TABLE auto_candidates'); c.execute('DROP TABLE auto_channels')
 check('v2 스키마 재현(새 열 없음 · user_version 2)', not {'grade', 'quality', 'summarized_at'} & {x[1] for x in c.execute('PRAGMA table_info(videos)')}
       and c.execute('PRAGMA user_version').fetchone()[0] == 2)
 c.execute("INSERT INTO videos (record_id, video_id, title, summary, summary_src, created_at, updated_at) VALUES ('v2a','AAAAAAAAAAA','옛 영상','요약','property','2026-05-01T00:00:00.000Z','2026-05-02T00:00:00.000Z')")
@@ -355,17 +357,18 @@ buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
     code = mig.main([])
 rj = json.loads(buf.getvalue().split('RESULT_JSON ')[1])
-check('v2 dry-run: 새 열 3개 보고 · 무변경', code == 0 and rj['dry_run'] and rj['add_columns'] == ['videos.grade', 'videos.quality', 'videos.summarized_at'] and rj['missing'] == [], str(rj))
+check('v2 dry-run: 새 열 3개 보고 · 무변경', code == 0 and rj['dry_run'] and rj['add_columns'] == ['videos.grade', 'videos.quality', 'videos.summarized_at'] and sorted(rj['missing']) == ['auto_candidates', 'auto_channels'], str(rj))
 buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
     code = mig.main(['--apply'])
 rj = json.loads(buf.getvalue().split('RESULT_JSON ')[1])
 c = sqlite3.connect(ldb.DB_PATH); c.row_factory = sqlite3.Row
 r = dict(c.execute("SELECT * FROM videos WHERE record_id='v2a'").fetchone())
-nwx = c.execute('SELECT COUNT(*) FROM wiki_extract').fetchone()[0]; c.close()
+nwx = c.execute('SELECT COUNT(*) FROM wiki_extract').fetchone()[0]
+nauto = len({'auto_channels', 'auto_candidates'} & {x[0] for x in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}); c.close()
 check('v2 → v3 apply: ok · 새 열 NULL · updated_at 그대로 · wiki_extract 보존',
       code == 0 and rj['ok'] and rj['user_version'] == 4 and r['grade'] is None and r['quality'] is None and r['summarized_at'] is None
-      and r['updated_at'] == '2026-05-02T00:00:00.000Z' and r['summary'] == '요약' and nwx == 1, str((rj, r)))
+      and r['updated_at'] == '2026-05-02T00:00:00.000Z' and r['summary'] == '요약' and nwx == 1 and nauto == 2, str((rj, r)))
 bk = sqlite3.connect(rj['backup'])
 check('v2 백업 사본은 v2 그대로', bk.execute('PRAGMA user_version').fetchone()[0] == 2 and 'grade' not in {x[1] for x in bk.execute('PRAGMA table_info(videos)')}); bk.close()
 

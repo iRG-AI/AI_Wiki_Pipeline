@@ -90,7 +90,7 @@ for f in $(printf '%s\n' "$changed" | grep '\.sh$'); do
   [ -f "$f" ] && ! bash -n "$f" 2>/dev/null && fail="${fail}- ${f} bash -n 실패(문법 오류).\n"
 done
 
-# 8. 코드를 건드렸으면 회귀 테스트 20종 (1분 안쪽 — 네트워크 0, 실제 장부·Vault 무관)
+# 8. 코드를 건드렸으면 회귀 테스트 21종 (1분 안쪽 — 네트워크 0, 실제 장부·Vault 무관)
 if printf '%s\n' "$changed" | grep -Eq '\.(js|py|sql|gs)$' && [ -x scripts/run_all_tests.sh ]; then
   tlog="/tmp/cc-gate-AI_Wiki_Pipeline-${sid}-tests.log"
   if ! scripts/run_all_tests.sh all >"$tlog" 2>&1; then

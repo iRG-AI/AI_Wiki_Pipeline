@@ -54,9 +54,10 @@ python3 wiki_ingest.py --seed-from-pages [--apply]   # (v4.5 1회) 옛 _wiki 페
 
 # 기존 영상 일괄 마이그레이션 — v4.0 에서 은퇴 (legacy_scripts/migrate_classify.js, 노션 전제라 그대로 돌지 않는다)
 
-# 회귀 테스트 20종 — 네트워크 0회, 실제 장부·Vault·.env 무관 (데몬과 같은 인터프리터로)
+# 회귀 테스트 21종 — 네트워크 0회, 실제 장부·Vault·.env 무관 (데몬과 같은 인터프리터로)
 /opt/homebrew/bin/node scripts/test_scheduler_guards.js      # 37/37  장부 캐시·재시도·배치 조회(길이·공개 상태)·시트 미러·장부 백업 훅·실행 실패 알림·요약 방식 저장·재요약 단계 무해 · (v4.18) 텔레그램 꿀팁 훅
 /opt/homebrew/bin/node scripts/test_video_summary.js         # 35/35  (v4.6) 실제 영상 요약 — 요청 모양·영상 토큰 0·대체 경로·403 연속·분량 상한·등급 · (v4.6-b) 모델별 thinking·대체 없음·예약·bad_summary 사유 · (v4.11) 5xx 상한 · (v4.12) 판매 비중·본론 신호 · (v4.13) 모델·키별 분량 · (v4.17) not_ai 토픽 조건 (가짜 요청)
+/opt/homebrew/bin/node scripts/test_auto_candidates.js       # 10/10  (v4.24) 자동 후보 수집기 — RSS 파싱·필터·하루 1회·백오프·구독 0건·(v4.25.1) 인증 중단 (가짜 요청)
 /opt/homebrew/bin/node scripts/test_classifier.js            # 8/8    (v4.14) 토픽 분류 — 모델 기본값·CLASSIFY_MODEL·모델별 thinking·요청 주소·한글 청크 경계·allowedSet·오류 문구 (가짜 https)
 /opt/homebrew/bin/node scripts/test_resummarize.js           # 12/12  (v4.6-b) 기존분 재요약 — 후보·장부 갱신·stale·건너뜀/실패/중단·하루·실행 상한 · (v4.11) 5xx 조기 중단·3회 건너뜀 · (v4.17) 후보 토픽 (임시 장부, 가짜 요약기)
 /opt/homebrew/bin/python3 scripts/test_verify_library.py     # 16/16  장부 ↔ Vault 대조 (임시 장부·Vault)
@@ -76,7 +77,7 @@ python3 wiki_ingest.py --seed-from-pages [--apply]   # (v4.5 1회) 옛 _wiki 페
 /opt/homebrew/bin/node scripts/test_proposals.js             # 33/33  (v4.20) 제안함 — 읽기·승인(스킬 설치)·409·보류·거절·되돌리기 (임시 폴더)
 /opt/homebrew/bin/python3 scripts/test_skill_review.py       # 55/55  (v4.20) 매일 Wiki 검토 — 대상·검증·기준점·알림·(v4.21) 투자·backfill·꿀팁 우선 (가짜 claude·가짜 텔레그램)
 
-# (2026-10-31) 회귀 테스트 20종 한 번에 — 마지막 줄 RESULT: 20/20 통과, 실패하면 exit 1
+# (2026-10-31) 회귀 테스트 21종 한 번에 — 마지막 줄 RESULT: 21/21 통과, 실패하면 exit 1
 scripts/run_all_tests.sh             # all | js | py
 # (2026-10-31) 실행 PM 세션 띄우기 (Opus + 워커 서브에이전트, 「운영 체계」 절)
 ./pm-wiki.sh                         # --rc 면 Remote Control
