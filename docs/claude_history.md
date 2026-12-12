@@ -2,6 +2,7 @@
 
 `CLAUDE.md` 에서 옮긴 운영 이력이다. 규칙은 `CLAUDE.md` 가 정본이다. 새 이력 줄은 이 파일 맨 위(이 머리 아래)에 쓴다(2026-11-06~). 버전별 상세는 `docs/changelog/`.
 
+- **2026-12-12 (v4.22.11 — Codex 끝 감시)** — PM_ROLE 3절 Codex 줄에 `run_in_background` until-loop 감시(끝나면 자동으로 검수 이어 가기). XP-AM-1203-04 보강 · 대표님 승인 12-04.
 - **2026-12-03 (v4.22.10 — 일 나누기)** — PM_ROLE 3절에 「구현 Codex · 정찰 Antigravity · 판정 · 위험 작업 Claude」 표와 Codex 지시서 요령 4가지. XP-AM-1203-04 · 대표님 지시 12-03.
 - **2026-12-03 (v4.22.9 — 훅 안내문 · 회귀 개수 표기)** — `guard_run_window.sh` 안내문이 PM_ROLE 5절 「시간 창」을 가리키게 · CLAUDE.md · AGENTS.md · 게이트 주석 「회귀 15종」 · PM_ROLE 「18종」 → 20종. 동작 무변경 · 대표님 승인 12-03.
 - **2026-11-15 (v4.22.5 — verifier effort medium)** — verifier 정의 effort high → medium(모델 Opus 유지) · PM_ROLE 워커 표 맞춤. [XP-MAC-1115-01] · 대표님 승인 11-15.

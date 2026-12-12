@@ -86,7 +86,7 @@ Claude 주간 사용량을 아끼려고 **누가 일하느냐만** 바꾼다 —
 | 일 | 맡는 쪽 | 방법 |
 |---|---|---|
 | 지시서 쓰기 전 정찰(대상 파일 3개 이상 · 처음 보는 곳) · 넓은 읽기 · 외부 문서 조사 | Antigravity | `~/Documents/mac-health/agy-run "<질문>. 파일은 읽기만 하고 수정 · 생성하지 말 것. 40줄 이내."` — 파일:줄 1~2개는 직접 대조한 뒤 믿고, 지시서에는 3줄만 옮긴다 |
-| 무엇 · 어디 · 확인 방법이 다 정해진 **코드** 구현 | Codex | `node ~/.claude/plugins/cache/openai-codex/codex/<버전>/scripts/codex-companion.mjs task --background --write --fresh "<REPO_ROOT>. 지시서 <경로> 를 처음부터 끝까지 읽고 그대로 실행하라. 커밋 · push · git add 금지."` → `status <job-id>` · `result <job-id>` |
+| 무엇 · 어디 · 확인 방법이 다 정해진 **코드** 구현 | Codex | `node ~/.claude/plugins/cache/openai-codex/codex/<버전>/scripts/codex-companion.mjs task --background --write --fresh "<REPO_ROOT>. 지시서 <경로> 를 처음부터 끝까지 읽고 그대로 실행하라. 커밋 · push · git add 금지."` → `status <job-id>` · `result <job-id>`. `task --background` 는 끝을 알리지 않으므로 **띄운 같은 턴에** Bash `run_in_background: true` 로 `until node ~/.claude/plugins/cache/openai-codex/codex/<버전>/scripts/codex-companion.mjs status <job-id> \| grep -qE "Phase: (done\|failed\|cancelled)"; do sleep 30; done` 를 건다 — 끝나면 깨어나 검수 → 커밋 → 보고까지 대표님이 묻기 전에 이어 간다(12-04 보강) |
 | 지시서 · 검수 판정 · 커밋 · push · 장부 쓰기 · launchd · 데이터 반영 · `.env` | Claude(PM · 기존 워커) | 그대로 — 장부 · launchd 단계가 있는 지시서는 implementer |
 | 리뷰 | 구현 안 한 쪽 | implementer 구현 → Codex 리뷰(2절 ⑤) · Codex 구현 → verifier 가 코드 결함까지 본다 |
 
