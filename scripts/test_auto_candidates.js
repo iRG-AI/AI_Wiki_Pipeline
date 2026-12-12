@@ -1,0 +1,152 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { DatabaseSync } = require('node:sqlite');
+const { parseFeed, runAutoCandidates } = require('../lib/auto_candidates');
+
+const schema = fs.readFileSync(path.join(__dirname, '..', 'lib', 'library_schema.sql'), 'utf8');
+const results = [];
+function check(name, fn) {
+  try { fn(); results.push({ name, ok: true }); }
+  catch (e) { results.push({ name, ok: false, error: e.message }); }
+}
+function makeDb() {
+  const db = new DatabaseSync(':memory:');
+  db.exec(schema);
+  return db;
+}
+function addVideos(db, channel, count = 3) {
+  const insert = db.prepare(`INSERT INTO videos(record_id, video_id, title, channel, created_at, updated_at, grade)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`);
+  for (let i = 0; i < count; i++) insert.run(`${channel}-${i}`, `${channel}video${i}`, `영상 ${i}`, channel, '2026-12-01', '2026-12-01', 'keep');
+}
+function fixture({ channels = ['Alpha'], feedById = {}, subscribedIds = null, oauthStatus = 200, content = {} } = {}) {
+  const db = makeDb();
+  for (const name of channels) addVideos(db, name);
+  const apiCalls = [];
+  const ytFetch = async query => {
+    apiCalls.push(query);
+    if (query.includes('part=snippet')) {
+      const ids = new URLSearchParams(query.slice(query.indexOf('?') + 1)).get('id').split(',');
+      return { items: ids.map(id => {
+        const name = channels.find(channel => id.startsWith(channel)) || channels[0];
+        return { id, snippet: { channelId: `UC${name}`, title: name } };
+      }) };
+    }
+    const ids = new URLSearchParams(query.slice(query.indexOf('?') + 1)).get('id').split(',');
+    return { items: ids.map(id => ({ id, contentDetails: { duration: content[id] || 'PT4M' } })) };
+  };
+  let subscriptionCalls = 0;
+  const oauth = { async listSubscriptions(pageToken) {
+    subscriptionCalls++;
+    if (oauthStatus !== 200) return { status: oauthStatus, data: { error: { errors: [{ reason: 'forbidden' }] } } };
+    return { status: 200, data: { items: (subscribedIds || channels.map(x => `UC${x}`)).map(channelId => ({ snippet: { resourceId: { channelId } } })) } };
+  } };
+  const rssFetch = async url => {
+    const id = new URL(url).searchParams.get('channel_id');
+    return { status: 200, body: feedById[id] || '<feed></feed>' };
+  };
+  return { db, apiCalls, ytFetch, oauth, rssFetch, sleep: async () => {}, get subscriptionCalls() { return subscriptionCalls; } };
+}
+function xmlEntry({ videoId, channelId = 'UCAlpha', title = 'Title', description = '', published = '2026-12-12T00:00:00Z' }) {
+  return `<entry><yt:videoId>${videoId}</yt:videoId><yt:channelId>${channelId}</yt:channelId><title>${title}</title><published>${published}</published><media:description>${description}</media:description></entry>`;
+}
+function run(f, extra = {}) {
+  return runAutoCandidates({ ...f, ...extra, now: new Date('2026-12-13T00:00:00Z'), log: () => {} });
+}
+
+(async () => {
+  check('RSS XML 엔티티 디코드와 NFC 정규화', () => {
+    const [row] = parseFeed(xmlEntry({ videoId: 'nfc1', title: 'Cafe&#x301; &amp; tea', description: 'A &lt;b&gt;x&lt;/b&gt;' }));
+    if (row.title !== 'Café & tea' || row.title !== row.title.normalize('NFC') || row.description !== 'A <b>x</b>') throw new Error(JSON.stringify(row));
+  });
+
+  {
+    const entries = [
+      xmlEntry({ videoId: 'new-long', title: '새 영상', description: '설명 &amp; 메모' }),
+      xmlEntry({ videoId: 'already-video' }),
+      xmlEntry({ videoId: 'already-candidate' }),
+      xmlEntry({ videoId: 'too-old', published: '2026-12-05T23:59:59Z' }),
+      xmlEntry({ videoId: 'short-180' }),
+      xmlEntry({ videoId: 'short-90' }),
+    ].join('');
+    const f = fixture({ feedById: { UCAlpha: `<feed>${entries}</feed>` }, content: { 'short-180': 'PT3M', 'short-90': 'PT1M30S' } });
+    f.db.prepare(`INSERT INTO videos(record_id, video_id, title, channel, created_at, updated_at) VALUES ('existing','already-video','기존','Alpha','x','x')`).run();
+    f.db.prepare(`INSERT INTO auto_candidates(video_id, channel_id, found_at) VALUES ('already-candidate','UCAlpha','x')`).run();
+    const result = await run(f);
+    const rows = f.db.prepare('SELECT video_id, duration_sec, decision, score FROM auto_candidates ORDER BY video_id').all();
+    check('7일 밖·중복·180초 이하 필터', () => {
+      if (!result.ok || result.recorded !== 1 || rows.length !== 2 || rows[1].video_id !== 'new-long') throw new Error(JSON.stringify({ result, rows }));
+      if (rows[1].duration_sec !== 240 || rows[1].decision !== 'recorded' || rows[1].score !== null) throw new Error(JSON.stringify(rows[1]));
+    });
+  }
+
+  {
+    const f = fixture();
+    const first = await run(f);
+    let rssCalls = 0;
+    const second = await run({ ...f, rssFetch: async () => { rssCalls++; return { status: 200, body: '' }; } });
+    check('같은 날 두 번째 호출은 skipped', () => {
+      if (!first.ok || !second.skipped || rssCalls !== 0) throw new Error(JSON.stringify({ first, second, rssCalls }));
+    });
+  }
+
+  {
+    const f = fixture({ oauthStatus: 403 });
+    f.db.prepare(`INSERT INTO auto_channels(channel_id, channel, saved_count, subscribed, updated_at) VALUES ('UCOLD','보존 채널',9,1,'old')`).run();
+    const result = await run(f);
+    const row = f.db.prepare("SELECT * FROM auto_channels WHERE channel_id='UCOLD'").get();
+    check('403은 즉시 중단하고 기존 채널 지도를 유지', () => {
+      if (result.ok || f.subscriptionCalls !== 1 || row.channel !== '보존 채널' || row.subscribed !== 1
+        || f.db.prepare("SELECT value FROM meta WHERE key='auto_channels_refreshed_at'").get()) throw new Error(JSON.stringify({ result, row }));
+    });
+  }
+
+  {
+    const names = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const f = fixture({ channels: names });
+    f.rssFetch = async () => ({ status: 404, body: '' });
+    const result = await run(f);
+    check('RSS 연속 실패 5채널에서 중단', () => {
+      const marked = f.db.prepare("SELECT value FROM meta WHERE key='auto_candidates_last_day'").get();
+      if (!result.ok || result.rss_fail !== 5 || result.rss_ok !== 0 || marked) throw new Error(JSON.stringify({ result, marked }));
+    });
+  }
+
+  {
+    const f = fixture();
+    const delays = [];
+    let calls = 0;
+    f.rssFetch = async () => ({ status: ++calls < 4 ? (calls === 1 ? 429 : 503) : 200, body: '<feed></feed>' });
+    f.sleep = async ms => { delays.push(ms); };
+    await run(f);
+    check('429·5xx는 2·4·8초 지수 백오프로 최대 3회 재시도', () => {
+      if (calls !== 4 || delays.join(',') !== '2000,4000,8000') throw new Error(JSON.stringify({ calls, delays }));
+    });
+  }
+
+  {
+    const f = fixture({ subscribedIds: [] });
+    const result = await run(f);
+    const meta = f.db.prepare("SELECT value FROM meta WHERE key IN ('auto_channels_refreshed_at','auto_candidates_last_day')").all();
+    const n = f.db.prepare('SELECT COUNT(*) AS n FROM auto_channels').get().n;
+    check('구독 0건은 지도를 쓰지 않고 멈춤', () => {
+      if (result.ok || meta.length || n) throw new Error(JSON.stringify({ result, meta, n }));
+    });
+  }
+
+  {
+    const f = fixture({ subscribedIds: ['UCOther'] });
+    await run(f);
+    const row = f.db.prepare("SELECT subscribed FROM auto_channels WHERE channel_id='UCAlpha'").get();
+    check('구독 해제 채널은 subscribed=0', () => {
+      if (!row || row.subscribed !== 0) throw new Error(JSON.stringify(row));
+    });
+  }
+
+  for (const row of results) console.log(`${row.ok ? '✅' : '❌'} ${row.name}${row.ok ? '' : ` — ${row.error}`}`);
+  const ok = results.filter(x => x.ok).length;
+  console.log(`RESULT: ${ok}/${results.length} 통과`);
+  process.exitCode = ok === results.length ? 0 : 1;
+})();

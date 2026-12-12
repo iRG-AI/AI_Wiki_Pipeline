@@ -1,6 +1,6 @@
 # 🎬 YouTube + 📎 카카오톡·텔레그램 → 로컬 장부 → Obsidian LLM Wiki (+ 구글 시트 미러)
 
-**현재 버전: v4.22.5** (2026-11-15)
+**현재 버전: v4.24.0** (2026-12-13)
 
 YouTube 재생목록의 영상을 **Gemini AI**가 실제 영상을 보고 요약·분류하고, 카카오톡 '나와의 채팅'과 텔레그램 전용 봇 방에 공유해 둔 **AI 자료 링크**를 자동 수집하여
 맥 안의 **로컬 장부**(SQLite 파일 `data/library.db`)에 적재한 뒤, **Obsidian**으로 동기화해 하나의 **LLM Wiki** 지식베이스로 합성하는 자동화 파이프라인입니다.
@@ -64,6 +64,7 @@ flowchart TD
     end
 
     SCHED --> ENTRY
+    SCHED -->|"하루 1회 · 비교 기록"| AUTO["lib/auto_candidates.js\n구독 채널 RSS → auto_candidates (v4.24)"] --> LIB
     WEBUI -->|SSE| ENTRY
 
     subgraph YT["🎬 ① YouTube 인제스트 (scheduler.js, Node)"]
@@ -499,6 +500,7 @@ scripts/run_all_tests.sh             # 20종 (all | js | py) — 마지막 줄 R
 
 | 버전 | 날짜 | 제목 |
 | :-- | :--- | :--- |
+| **[v4.24.0](docs/changelog/2026-12.md#v4-24-0)** | 2026-12-13 | **🤖 구독 채널 자동 후보 수집기 — 비교 기록만 (CC-1212-B)** |
 | **[v4.23.0](docs/changelog/2026-12.md#v4-23-0)** | 2026-12-13 | **🗄️ 장부 스키마 v4 — 구독 채널 자동 후보 테이블 2개 (CC-1212-A)** |
 | **[v4.22.11](docs/changelog/2026-12.md#v4-22-11)** | 2026-12-12 | **🤖 PM 규칙 — Codex 끝 감시 (XP-AM-1203-04 보강)** |
 | **[v4.22.10](docs/changelog/2026-12.md#v4-22-10)** | 2026-12-03 | **🤖 PM 규칙 — 일 나누기: 구현 Codex · 정찰 Antigravity ([AM-1203-04])** |

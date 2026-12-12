@@ -8,6 +8,7 @@ const path = require('path');
 const library = require('./lib/library');   // v4.0 로컬 장부 (node:sqlite)
 const videoSummary = require('./lib/video_summary');   // v4.6 실제 영상 요약 + 품질 신호
 const resummarize = require('./lib/resummarize');      // v4.6-b 기존분 재요약 (3.5 Flash-Lite, 실행당 5편)
+const autoCandidates = require('./lib/auto_candidates'); // v4.24 자동 후보 비교 기록
 
 // ══════════════════════════════════
 // ★ .env 파일에서 환경변수 로드 ★
@@ -164,6 +165,20 @@ function runTipsBot(python3) {
         resolve(r);
       });
   });
+}
+
+async function runAutoCandidates() {
+  try {
+    return await autoCandidates.runAutoCandidates({
+      ytFetch,
+      oauth: require('./lib/youtube_oauth'),
+      openLibrary: () => library.openLibrary(),
+      log,
+    });
+  } catch (e) {
+    log(`⚠️ 자동 후보 오류: ${e.message}`);
+    return { ok: false, skipped: false, error: e.message };
+  }
 }
 
 // (v4.18) 텔레그램 꿀팁 입구 이상 알림 문구 — 알릴 일이 없으면 null. 치명 3종(auth·conflict·bad_request)이면 그 문구,
@@ -1550,6 +1565,9 @@ async function main() {
 
   const python3 = '/opt/homebrew/bin/python3';
 
+  // ── (v4.24) 구독 채널 자동 후보 — 비교 모드, 장부 기록만 ──
+  await runAutoCandidates();
+
   // ── (v3.0) 카카오톡 → 장부 tips (새 CSV 있을 때만 실제 동작) ──
   log('\n📎 카톡 → AI 꿀팁 인제스트...');
   const kakao = await runKakaoIngest(python3);
@@ -1665,7 +1683,7 @@ if (require.main === module) {
   });
 } else {
   module.exports = {
-    ytFetch, getVideos, getBatchDetails, getBatchSubs, loadLibraryCache, findDuplicate, saveToLibrary, runSheetMirror, runLibraryBackup, runTipsBot, tipsBotAlert,
+    ytFetch, getVideos, getBatchDetails, getBatchSubs, loadLibraryCache, findDuplicate, saveToLibrary, runSheetMirror, runLibraryBackup, runTipsBot, runAutoCandidates, tipsBotAlert,
     sendTelegram, readRunState, writeRunState, runNotices, isWholeRunFailure, escapeHtml,   // (v4.2) 실행 실패 알림
     validateSummary,   // (v4.6) scripts/test_video_summary.js
     runResummary,      // (v4.6-b) scripts/test_scheduler_guards.js
