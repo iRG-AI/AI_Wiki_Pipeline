@@ -1566,7 +1566,8 @@ async function main() {
   const python3 = '/opt/homebrew/bin/python3';
 
   // ── (v4.24) 구독 채널 자동 후보 — 비교 모드, 장부 기록만 ──
-  await runAutoCandidates();
+  const auto = await runAutoCandidates();
+  if (auto && !auto.ok && !auto.skipped) await sendTelegram(`⚠️ <b>[자동 후보]</b> ${escapeHtml(auto.error || '중단')} — OAuth 계정·RSS 확인`);
 
   // ── (v3.0) 카카오톡 → 장부 tips (새 CSV 있을 때만 실제 동작) ──
   log('\n📎 카톡 → AI 꿀팁 인제스트...');
@@ -1633,8 +1634,14 @@ async function main() {
           ...(mirrorSent > 0 ? [`  • 보냄: 영상 ${mirror.videos_sent || 0}건 · 꿀팁 ${mirror.tips_sent || 0}건${mirror.full ? ' (전체)' : ''}`] : []),
           ...(mirrorFailed ? [`  • ⚠️ 실패 (${mirror.error}) — ${mirror.error === 'auth' ? '토큰·웹앱 배포 확인 필요' : '다음 실행에 다시 보냄'}`] : []),
         ] : [];
+        const autoSection = (auto && auto.ok && !auto.skipped) ? [
+          ``,
+          `━━━━━━━━━━━━━━━━━━━━━━`,
+          `🤖 자동 후보(비교): ${auto.channels}채널 · 기록 ${auto.recorded}건`,
+        ] : [];
         const obsSection = [
           ...kakaoSection,
+          ...autoSection,
           ...tipsBotSection,
           ...mirrorSection,
           ``,
