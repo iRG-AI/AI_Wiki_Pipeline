@@ -28,7 +28,7 @@ OLD_TABLES = ('videos', 'videos_dup', 'tips', 'meta')
 ADD_COLUMNS = {
     3: [('videos', 'grade', 'TEXT'), ('videos', 'quality', 'TEXT'), ('videos', 'summarized_at', 'TEXT')],
 }
-NEW_TABLES = ('wiki_extract',)
+NEW_TABLES = ('wiki_extract', 'auto_channels', 'auto_candidates')
 
 
 def log(m=''):

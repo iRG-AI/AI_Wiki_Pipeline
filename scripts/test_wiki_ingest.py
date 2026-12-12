@@ -312,7 +312,7 @@ try:
     run(); raised = ''
 except RuntimeError as e:
     raised = str(e)
-check('v1 장부를 v3 코드가 열면 던짐', 'user_version 1' in raised, raised)
+check('v1 장부를 v4 코드가 열면 던짐', 'user_version 1' in raised, raised)
 b0 = open(ldb.DB_PATH, 'rb').read()
 buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
@@ -323,7 +323,7 @@ buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
     code = mig.main(['--apply'])
 rj = json.loads(buf.getvalue().split('RESULT_JSON ')[1])
-check('migrate --apply: v1 → v3 한 번에 · 행 수 그대로 · 백업 생김', code == 0 and rj['ok'] and rj['user_version'] == ldb.SCHEMA_VERSION == 3 and rj['rows'] == {'videos': 1, 'videos_dup': 0, 'tips': 0, 'meta': 0} and os.path.exists(rj['backup']), str(rj))
+check('migrate --apply: v1 → v4 한 번에 · 행 수 그대로 · 백업 생김', code == 0 and rj['ok'] and rj['user_version'] == ldb.SCHEMA_VERSION == 4 and rj['rows'] == {'videos': 1, 'videos_dup': 0, 'tips': 0, 'meta': 0} and os.path.exists(rj['backup']), str(rj))
 bk = sqlite3.connect(rj['backup'])
 check('백업 사본은 v1 그대로', bk.execute('PRAGMA user_version').fetchone()[0] == 1); bk.close()
 code, out, r = run()
@@ -339,11 +339,11 @@ with contextlib.redirect_stdout(io.StringIO()):
     code = mig.main(['--apply', '--db=' + os.path.join(root, '없음.db')])
 check('migrate: 장부 없으면 exit 1 · 안 만듦', code == 1 and not os.path.exists(os.path.join(root, '없음.db')))
 c = sqlite3.connect(':memory:'); c.executescript(ldb.schema_sql())
-check('스키마 파일 user_version = SCHEMA_VERSION', c.execute('PRAGMA user_version').fetchone()[0] == ldb.SCHEMA_VERSION == 3); c.close()
+check('스키마 파일 user_version = SCHEMA_VERSION', c.execute('PRAGMA user_version').fetchone()[0] == ldb.SCHEMA_VERSION == 4); c.close()
 
 # ═══ 8. (v4.6) migrate v2 → v3 — 열만 붙고 기존 행·updated_at 그대로 ═══
 root, vault = setup('mig3')
-V2_SQL = re.sub(r',\n  -- v4\.6.*?summarized_at    TEXT[^\n]*\n', '\n', ldb.schema_sql(), flags=re.DOTALL).replace('PRAGMA user_version = 3', 'PRAGMA user_version = 2')
+V2_SQL = re.sub(r',\n  -- v4\.6.*?summarized_at    TEXT[^\n]*\n', '\n', ldb.schema_sql(), flags=re.DOTALL).replace('PRAGMA user_version = 4', 'PRAGMA user_version = 2')
 os.remove(ldb.DB_PATH)
 c = sqlite3.connect(ldb.DB_PATH); c.executescript(V2_SQL)
 check('v2 스키마 재현(새 열 없음 · user_version 2)', not {'grade', 'quality', 'summarized_at'} & {x[1] for x in c.execute('PRAGMA table_info(videos)')}
@@ -364,7 +364,7 @@ c = sqlite3.connect(ldb.DB_PATH); c.row_factory = sqlite3.Row
 r = dict(c.execute("SELECT * FROM videos WHERE record_id='v2a'").fetchone())
 nwx = c.execute('SELECT COUNT(*) FROM wiki_extract').fetchone()[0]; c.close()
 check('v2 → v3 apply: ok · 새 열 NULL · updated_at 그대로 · wiki_extract 보존',
-      code == 0 and rj['ok'] and rj['user_version'] == 3 and r['grade'] is None and r['quality'] is None and r['summarized_at'] is None
+      code == 0 and rj['ok'] and rj['user_version'] == 4 and r['grade'] is None and r['quality'] is None and r['summarized_at'] is None
       and r['updated_at'] == '2026-05-02T00:00:00.000Z' and r['summary'] == '요약' and nwx == 1, str((rj, r)))
 bk = sqlite3.connect(rj['backup'])
 check('v2 백업 사본은 v2 그대로', bk.execute('PRAGMA user_version').fetchone()[0] == 2 and 'grade' not in {x[1] for x in bk.execute('PRAGMA table_info(videos)')}); bk.close()

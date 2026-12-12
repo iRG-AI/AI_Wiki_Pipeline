@@ -6,7 +6,7 @@
 -- 문자열은 전부 NFC. topics·tags 는 JSON 배열 문자열.
 -- 시각(created_at·updated_at)은 ISO 8601 UTC ('2026-10-11T08:15:00.000Z').
 
-PRAGMA user_version = 3;   -- v4.6: videos.grade·quality·summarized_at (2 → 3) · v4.5: wiki_extract (1 → 2). 이전 장부는 scripts/migrate_library.py
+PRAGMA user_version = 4;   -- v4.23: auto_channels·auto_candidates (3 → 4) · v4.6: videos.grade·quality·summarized_at (2 → 3) · v4.5: wiki_extract (1 → 2). 이전 장부는 scripts/migrate_library.py
 
 CREATE TABLE IF NOT EXISTS videos (
   record_id        TEXT PRIMARY KEY,
@@ -89,4 +89,28 @@ CREATE TABLE IF NOT EXISTS wiki_extract (
   attempts    INTEGER NOT NULL DEFAULT 0,        -- 실패 횟수. ok 가 아닌 행은 3회에서 포기
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL
+);
+
+-- v4.23 (2026-12): 구독 채널 자동 후보 — 채널 지도(주 1회 갱신)
+CREATE TABLE IF NOT EXISTS auto_channels (
+  channel_id   TEXT PRIMARY KEY,
+  channel      TEXT NOT NULL,
+  saved_count  INTEGER NOT NULL DEFAULT 0,
+  subscribed   INTEGER NOT NULL DEFAULT 0,
+  updated_at   TEXT NOT NULL
+);
+-- 자동 후보(비교 모드 기록 겸) — videos 와 video_id 로 잇는다
+CREATE TABLE IF NOT EXISTS auto_candidates (
+  video_id      TEXT PRIMARY KEY,
+  channel_id    TEXT NOT NULL,
+  channel       TEXT,
+  title         TEXT,
+  description   TEXT,
+  published_at  TEXT,
+  duration_sec  INTEGER,
+  found_at      TEXT NOT NULL,
+  score         REAL,
+  decision      TEXT NOT NULL DEFAULT 'recorded',
+  decided_at    TEXT,
+  note          TEXT
 );
