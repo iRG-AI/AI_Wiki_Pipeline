@@ -31,7 +31,7 @@ function fixture({ channels = ['Alpha'], feedById = {}, subscribedIds = null, oa
       const ids = new URLSearchParams(query.slice(query.indexOf('?') + 1)).get('id').split(',');
       return { items: ids.map(id => {
         const name = channels.find(channel => id.startsWith(channel)) || channels[0];
-        return { id, snippet: { channelId: `UC${name}`, title: name } };
+        return { id, snippet: { channelId: `UC${name}`, title: `영상 제목 ${id}`, channelTitle: name } };
       }) };
     }
     const ids = new URLSearchParams(query.slice(query.indexOf('?') + 1)).get('id').split(',');
@@ -164,6 +164,15 @@ function run(f, extra = {}) {
     const marked = f.db.prepare("SELECT value FROM meta WHERE key='auto_candidates_last_day'").get();
     check('videos.list 403은 인증 중단 · 그날 다시 요청하지 않음', () => {
       if (result.ok || !/인증/.test(result.error) || !marked) throw new Error(JSON.stringify({ result, marked }));
+    });
+  }
+
+  {
+    const f = fixture();
+    await run(f);
+    const row = f.db.prepare("SELECT channel FROM auto_channels WHERE channel_id='UCAlpha'").get();
+    check('채널 이름은 영상 제목이 아니라 채널명', () => {
+      if (!row || row.channel !== 'Alpha') throw new Error(JSON.stringify(row));
     });
   }
 
