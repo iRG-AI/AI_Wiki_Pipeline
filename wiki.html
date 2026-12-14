@@ -1218,9 +1218,9 @@ on('hero', 'click', e => {
   const topic = e.target.closest('[data-hero-topic]');
   if (topic) {
     const value = topic.dataset.heroTopic;
-    const values = [value];
-    if (values.length && values.every(name => S.topics.has(name))) values.forEach(name => S.topics.delete(name));
-    else values.forEach(name => S.topics.add(name));
+    const only = S.topics.size === 1 && S.topics.has(value);
+    S.topics.clear();
+    if (!only) S.topics.add(value);
     apply();
   }
 });
