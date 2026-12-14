@@ -1,9 +1,11 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
-const { parseFeed, runAutoCandidates } = require('../lib/auto_candidates');
+const { parseFeed, listCandidates, runAutoCandidates } = require('../lib/auto_candidates');
+const { openLibrary } = require('../lib/library');
 
 const schema = fs.readFileSync(path.join(__dirname, '..', 'lib', 'library_schema.sql'), 'utf8');
 const results = [];
@@ -175,6 +177,51 @@ function run(f, extra = {}) {
       if (!row || row.channel !== 'Alpha') throw new Error(JSON.stringify(row));
     });
   }
+
+  {
+    const f = fixture();
+    const now = Date.now();
+    const found = days => new Date(now - days * 86400000).toISOString();
+    f.db.prepare(`INSERT INTO auto_channels(channel_id, channel, saved_count, subscribed, updated_at)
+      VALUES ('UCAlpha','Alpha',3,1,'x')`).run();
+    const insert = f.db.prepare(`INSERT INTO auto_candidates(video_id, channel_id, channel, title, published_at, duration_sec, found_at)
+      VALUES (?, 'UCAlpha', 'Alpha', ?, ?, 240, ?)`);
+    insert.run('recent-new', '새 영상', '2026-12-13T00:00:00.000Z', found(1));
+    insert.run('recent-saved', '저장됨', '2026-12-12T00:00:00.000Z', found(2));
+    insert.run('older-saved', '오래된 영상', '2026-11-20T00:00:00.000Z', found(20));
+    f.db.prepare(`INSERT INTO videos(record_id, video_id, title, channel, created_at, updated_at)
+      VALUES ('saved','recent-saved','저장됨','Alpha','2026-12-13T16:30:00.000Z','x'),
+             ('old','older-saved','오래된 영상','Alpha','2026-12-10T00:00:00.000Z','x')`).run();
+    const result = listCandidates(f.db, { days: 14, limit: 1 });
+    check('days 필터·발견일 내림차순·한도 전 전체 집계', () => {
+      if (result.total !== 2 || result.in_library !== 1 || result.items.length !== 1 || result.items[0].video_id !== 'recent-new') throw new Error(JSON.stringify(result));
+    });
+    const saved = listCandidates(f.db, { days: 14 }).items.find(row => row.video_id === 'recent-saved');
+    check('videos 조인·KST 저장일·채널 저장 건수', () => {
+      if (!saved || saved.in_library !== true || saved.saved_date !== '2026-12-14' || saved.saved_count !== 3) throw new Error(JSON.stringify(saved));
+    });
+  }
+
+  check('openLibrary readOnly 연결에서 INSERT 차단', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wiki-auto-candidates-'));
+    const dbPath = path.join(dir, 'library.db');
+    const writable = new DatabaseSync(dbPath);
+    writable.exec(schema);
+    writable.close();
+    const readOnly = openLibrary(dbPath, { readOnly: true });
+    try {
+      let rejected = false;
+      try { readOnly.prepare("INSERT INTO meta(key, value) VALUES ('ro-test','x')").run(); } catch { rejected = true; }
+      if (!rejected) throw new Error('INSERT가 성공했습니다');
+    } finally {
+      readOnly.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  check('wiki_lan_server.js에 자동 후보 라우트 없음', () => {
+    if (fs.readFileSync(path.join(__dirname, '..', 'wiki_lan_server.js'), 'utf8').includes('auto-candidates')) throw new Error('LAN 서버에 자동 후보 문자열이 있습니다');
+  });
 
   for (const row of results) console.log(`${row.ok ? '✅' : '❌'} ${row.name}${row.ok ? '' : ` — ${row.error}`}`);
   const ok = results.filter(x => x.ok).length;

@@ -259,6 +259,7 @@
   .st.info { background: var(--info-10); border: 1px solid var(--info-30); color: var(--alert-info); }
   .st.bad { background: var(--bg-raised); border: 1px solid var(--line-default); color: var(--alert-critical); }
   main.tabprop > :not(#proposals) { display: none !important; }
+  main.tabauto > :not(#autocand) { display: none !important; }
   .prhead { display: flex; flex-wrap: wrap; gap: var(--space-12); align-items: center; margin-bottom: var(--space-12); }
   .pnote { color: var(--text-muted); font-size: 13px; margin-bottom: var(--space-12); }
   .pc { padding: var(--space-16); margin-bottom: var(--space-12); display: grid; gap: var(--space-8); }
@@ -281,6 +282,7 @@
     <div class="brand"><span class="logo" aria-hidden="true">🧠</span><b>AI LLM Wiki</b><span id="brandSub">영상 요약 · 꿀팁</span></div>
     <div class="actions">
       <button class="btn btn-secondary" id="btnProposals" type="button" hidden>제안함 <span id="propCount"></span></button>
+      <button class="btn btn-secondary" id="btnAuto" type="button" hidden>자동 후보</button>
       <button class="btn btn-secondary btn-filter" id="btnFilter" type="button">필터</button>
     </div>
   </div>
@@ -351,6 +353,7 @@
     <section class="card answer" id="answer" aria-live="polite"></section>
     <div id="results"></div>
     <section id="proposals" hidden></section>
+    <section id="autocand" hidden></section>
   </main>
 </div>
 
@@ -372,6 +375,7 @@ const S = {
   views: 0, summary: 'all', channels: new Set(), cats: new Set(), imp: new Set(), onlyNew: false,
   sort: 'date', dir: 'desc', view: 'table', tab: '',
 };
+let AUTO = null, autoError = '', autoLoaded = false, autoDays = 14, autoOnlyUnstored = false;
 let LIT = new Set(), ALL = [], BY_ID = new Map(), SCORES = null, MODE = 'list', REL = null, LIST = [], shown = 0, openId = null;
 let chanLimit = 8, REL_TOP = 1, REL_LOW = 0, searchSeq = 0, BUILT = '';
 
@@ -677,7 +681,7 @@ function readHash() {
   const [sk, sd] = (p.get('sort') || '').split(':');
   if (sk && SORT_NAME[sk]) { S.sort = sk; S.dir = sd === 'asc' ? 'asc' : 'desc'; }
   else if (S.q) { S.sort = 'rel'; S.dir = 'desc'; } else { S.sort = 'date'; S.dir = 'desc'; }
-  S.tab = IS_LOCAL && p.get('tab') === 'proposals' ? 'proposals' : '';
+  S.tab = IS_LOCAL && ['proposals', 'auto'].includes(p.get('tab')) ? p.get('tab') : '';
   S.view = p.get('view') === 'card' ? 'card' : (loadPref('view') === 'card' && !p.has('view') ? 'card' : 'table');
 }
 function loadPref(k) { try { return localStorage.getItem('wiki.' + k); } catch { return null; } }
@@ -1080,10 +1084,58 @@ async function loadProposals() {
   if (S.tab === 'proposals') renderProposals();
 }
 function applyTab() {
-  const on = S.tab === 'proposals';
+  const on = S.tab === 'proposals', onAuto = IS_LOCAL && S.tab === 'auto';
   document.querySelector('main').classList.toggle('tabprop', on);
+  document.querySelector('main').classList.toggle('tabauto', onAuto);
   $('proposals').hidden = !on;
+  $('autocand').hidden = !onAuto;
   if (on) { PROP ? renderProposals() : loadProposals(); }
+  if (onAuto) { renderAutoCandidates(); if (!autoLoaded) loadAutoCandidates(); }
+}
+const autoDateTime = value => {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '-';
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date).map(x => [x.type, x.value]));
+  return `${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
+};
+const autoDate = value => {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }) : '-';
+};
+const autoDuration = value => {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return '-';
+  const h = Math.floor(n / 3600), m = Math.floor(n % 3600 / 60), s = n % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+};
+function renderAutoCandidates() {
+  const el = $('autocand');
+  if (autoError) { el.innerHTML = `<div class="card empty"><b>자동 후보를 불러오지 못했습니다</b>${esc(autoError)} <button class="btn btn-secondary" id="autoRefresh" type="button">새로고침</button></div>`; return; }
+  if (!AUTO) { el.innerHTML = '<div class="card empty">자동 후보를 불러오는 중입니다…</div>'; return; }
+  const items = AUTO.items.filter(item => !autoOnlyUnstored || !item.in_library);
+  const rows = items.map(item => `<tr>
+    <td>${esc(autoDateTime(item.found_at))}</td>
+    <td>${esc(item.channel)}<small class="muted">저장 ${esc(fmtNum(item.saved_count || 0))}편</small></td>
+    <td><a href="https://www.youtube.com/watch?v=${esc(item.video_id)}" target="_blank" rel="noopener noreferrer">${esc(item.title)}</a></td>
+    <td class="hide-sm">${esc(autoDate(item.published_at))}</td>
+    <td class="hide-sm r">${esc(autoDuration(item.duration_sec))}</td>
+    <td class="r">${item.in_library ? `<span class="st done">장부 ${esc(item.saved_date)}</span>` : '-'}</td>
+  </tr>`).join('');
+  el.innerHTML = `<div class="prhead"><b>최근 ${esc(AUTO.days)}일 후보 ${esc(fmtNum(AUTO.total))}편 · 이미 장부에 있음 ${esc(fmtNum(AUTO.in_library))}편</b>
+    <label>기간 <select id="autoDays"><option value="7"${autoDays === 7 ? ' selected' : ''}>7일</option><option value="14"${autoDays === 14 ? ' selected' : ''}>14일</option><option value="30"${autoDays === 30 ? ' selected' : ''}>30일</option></select></label>
+    <label><input id="autoOnlyUnstored" type="checkbox"${autoOnlyUnstored ? ' checked' : ''}> 장부에 없는 것만</label>
+    <button class="btn btn-secondary" id="autoRefresh" type="button">새로고침</button></div>
+    ${items.length ? `<div class="card tablebox"><table><thead><tr><th>발견일</th><th>채널</th><th>제목</th><th class="hide-sm">올라온 날</th><th class="hide-sm r">길이</th><th class="r">상태</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="card empty">표시할 자동 후보가 없습니다</div>'}`;
+}
+async function loadAutoCandidates(force = false) {
+  if (autoLoaded && !force) { renderAutoCandidates(); return; }
+  autoLoaded = true; autoError = ''; renderAutoCandidates();
+  try {
+    const r = await fetch(`/api/auto-candidates?days=${autoDays}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    AUTO = await r.json();
+  } catch { AUTO = null; autoLoaded = false; autoError = '잠시 후 새로고침해 주세요.'; }
+  renderAutoCandidates();
 }
 function propCard(i) {
   const [stLabel, stCls] = P_STAT[i.status] || P_STAT.new;
@@ -1151,6 +1203,12 @@ async function propDecide(id, decision, reason) {
   await loadProposals();  // 성공이든 실패든 다시 불러온다 — 오류 문구는 propErr 로 남는다
 }
 on('btnProposals', 'click', () => { S.tab = S.tab === 'proposals' ? '' : 'proposals'; applyTab(); writeHash(); });
+on('btnAuto', 'click', () => { S.tab = S.tab === 'auto' ? '' : 'auto'; applyTab(); writeHash(); });
+on('autocand', 'change', e => {
+  if (e.target.id === 'autoDays') { autoDays = Number(e.target.value); loadAutoCandidates(true); }
+  else if (e.target.id === 'autoOnlyUnstored') { autoOnlyUnstored = e.target.checked; renderAutoCandidates(); }
+});
+on('autocand', 'click', e => { if (e.target.closest('#autoRefresh')) loadAutoCandidates(true); });
 on('proposals', 'click', async e => {
   const t = e.target.closest('[data-ptab]');
   if (t) { propTab = t.dataset.ptab; renderProposals(); return; }
@@ -1182,6 +1240,7 @@ on('proposals', 'click', async e => {
 // ── 시작 ──
 (async () => {
   readHash();
+  $('btnAuto').hidden = !IS_LOCAL;
   try {
     if (IS_LOCAL) loadProposals();
     await loadAll();

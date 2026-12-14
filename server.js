@@ -353,6 +353,31 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // ── 자동 후보 (장부 비교 목록) — 이 서버(127.0.0.1)에만 있다. wiki_lan_server.js 에는 두지 않는다 ──
+  if (parsedUrl.pathname === '/api/auto-candidates' && req.method === 'GET') {
+    if (!['localhost:' + PORT, '127.0.0.1:' + PORT].includes(String(req.headers.host || '').toLowerCase())) {
+      res.writeHead(403, { ...CORS, 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ error: '허용되지 않은 요청입니다.' }));
+      return;
+    }
+    const requestedDays = Number(parsedUrl.searchParams.get('days'));
+    const days = Number.isInteger(requestedDays) && requestedDays >= 1 && requestedDays <= 60 ? requestedDays : 14;
+    let db;
+    try {
+      db = require('./lib/library').openLibrary(undefined, { readOnly: true });
+      const out = JSON.stringify(require('./lib/auto_candidates').listCandidates(db, { days }));
+      res.writeHead(200, { ...CORS, 'Cache-Control': 'no-store' });
+      res.end(out);
+    } catch (e) {
+      console.error('[auto-candidates] 목록 오류:', e.message);
+      res.writeHead(500, { ...CORS, 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ error: '자동 후보를 읽지 못했습니다.' }));
+    } finally {
+      if (db) { try { db.close(); } catch {} }
+    }
+    return;
+  }
+
   // ── 제안함 (매일 Wiki 검토) — 이 서버(127.0.0.1)에만 있다. wiki_lan_server.js 에는 두지 않는다 ──
   if (parsedUrl.pathname === '/api/proposals' && req.method === 'GET') {
     if (!['localhost:' + PORT, '127.0.0.1:' + PORT].includes(String(req.headers.host || '').toLowerCase())) {
