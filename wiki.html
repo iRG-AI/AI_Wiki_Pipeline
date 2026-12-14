@@ -298,14 +298,10 @@
   .hero.entered .hero-card { opacity:1; transform:translate3d(0,0,0); }
   .hero.entered .hero-card:nth-child(2) { transition-delay:80ms; }
   .hero.entered .hero-card:nth-child(3) { transition-delay:160ms; }
-  .hero-spark span { height:100%; transform:scaleY(0); transform-origin:bottom center; transition:transform 620ms var(--ease-expo); }
-  .hero.entered .hero-spark span { transform:scaleY(var(--bar-scale,0)); }
-  .hero-donut .slice { transform:rotate(-90deg) scale(0); transition:transform 720ms var(--ease-expo); transform-origin:44px 44px; }
-  .hero.entered .hero-donut .slice { transform:rotate(-90deg) scale(1); }
+  .hero.entered .hero-card:nth-child(4) { transition-delay:240ms; }
   .hero-card button, .btn, .fchip, .seg button, .chip button { transition:transform 190ms var(--ease-spring),opacity 150ms ease; }
   .hero-card button:active, .btn:active, .fchip:active, .seg button:active, .chip button:active { transform:scale(.96); }
   .hero-topic-static { cursor:default; }
-  .hero-kind:hover { transform:translateY(-2px); }
   .hero-topic:not(.hero-topic-static):hover { transform:translateY(-1px); }
   tr.row { transition:transform 180ms var(--ease-spring); }
   tr.row:hover { transform:translate3d(2px,0,0); }
@@ -333,31 +329,44 @@
   .brand { padding-left: 0; }
   .hero { margin: 16px 0; padding: 18px; border: 1px solid rgba(255,255,255,.14); border-radius: var(--radius-card);
     color: #fff; background: linear-gradient(125deg, #112347 0%, var(--brand-navy) 52%, #25488a 100%); box-shadow: var(--shadow-lift); }
-  .hero-grid { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(230px, .9fr) minmax(280px, 1.2fr); gap: 12px; }
-  .hero-card { min-width: 0; padding: 16px; border: 1px solid rgba(255,255,255,.15); border-radius: var(--radius-12); background: rgba(255,255,255,.07); }
-  .hero-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--nav-text); font-size: 12px; font-weight: 700; }
-  .hero-total { margin: 8px 0 12px; font-size: 30px; line-height: 36px; font-weight: 900; letter-spacing: -.03em; }
-  .hero-kinds { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
-  .hero-kind { min-width: 0; text-align: left; padding: 9px 10px; border: 1px solid rgba(255,255,255,.16); border-radius: var(--radius-10); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; }
-  .hero-kind:hover, .hero-kind[aria-pressed="true"] { background: rgba(255,255,255,.16); border-color: rgba(147,197,253,.55); }
-  .hero-kind span { display:block; color: var(--nav-text); font-size: 12px; }
-  .hero-kind b { display:block; margin-top: 2px; font-size: 19px; line-height: 24px; }
-  .hero-save-stats { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 8px; }
-  .hero-save-stats span { display:block; color: var(--nav-text); font-size:12px; }
-  .hero-save-stats b { display:block; font-size:25px; line-height:32px; }
-  .hero-spark { height: 36px; display:flex; align-items:flex-end; gap:6px; margin-top: 10px; }
-  .hero-spark span { flex:1; min-width:4px; border-radius:3px 3px 1px 1px; background:rgba(147,197,253,.45); }
-  .hero-spark span.today { background:#60a5fa; }
-  .hero-spark-labels { display:flex; justify-content:space-between; color:var(--nav-muted); font-size:10px; }
-  .hero-topic-row { display:flex; align-items:center; gap:14px; min-width:0; margin-top:10px; }
-  .hero-donut { width:88px; height:88px; flex:none; overflow:visible; }
-  .hero-donut circle { fill:none; stroke-width:10; transform:rotate(-90deg); transform-origin:44px 44px; }
-  .hero-donut .track { stroke:rgba(255,255,255,.15); }
-  .hero-donut .slice { cursor:pointer; }
-  .hero-legend { min-width:0; flex:1; display:grid; grid-template-columns:1fr 1fr; gap:4px 8px; }
-  .hero-topic { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:3px 4px; border:0; border-radius:6px; text-align:left; color:var(--nav-text); background:transparent; font-size:11px; cursor:pointer; }
+  .hero-grid { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr) minmax(0,1.5fr) minmax(0,1.4fr); gap:12px; }
+  .hero-card { min-width:0; padding:16px; border:1px solid rgba(255,255,255,.15); border-radius:var(--radius-12); background:rgba(255,255,255,.07); }
+  .hero-title { display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--nav-text); font-size:12px; font-weight:700; }
+  .hero-total { margin:8px 0 4px; font-size:30px; line-height:36px; font-weight:900; letter-spacing:-.03em; }
+  .hero-sub { color:var(--nav-muted); font-size:11px; }
+  .hero-week-total { display:flex; align-items:center; gap:10px; margin:12px 0 8px; }
+  .hero-week-total b { font-size:26px; line-height:32px; }
+  .hero-change { padding:3px 7px; border-radius:999px; background:rgba(52,211,153,.14); color:#6ee7b7; font-size:11px; font-weight:800; }
+  .hero-change.down { background:rgba(248,113,113,.14); color:#fca5a5; }
+  .hero-bars { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; align-items:end; margin-top:10px; }
+  .hero-day { min-width:0; text-align:center; }
+  .hero-day-count { display:block; min-height:14px; color:var(--nav-text); font-size:9px; line-height:14px; }
+  .hero-day-track { height:34px; display:flex; align-items:flex-end; overflow:hidden; }
+  .hero-day-bar { width:100%; height:100%; border-radius:3px 3px 1px 1px; background:rgba(147,197,253,.45); transform:scaleY(0); transform-origin:bottom; transition:transform 620ms var(--ease-expo); }
+  .hero.entered .hero-day-bar { transform:scaleY(var(--bar-scale)); }
+  .hero-day.today .hero-day-bar { background:#60a5fa; }
+  .hero-day-label { display:block; margin-top:4px; color:var(--nav-muted); font-size:9px; }
+  .hero-topic-list { display:grid; gap:8px; margin-top:12px; }
+  .hero-topic { display:grid; grid-template-columns:minmax(58px,.7fr) minmax(32px,1fr) auto auto; align-items:center; gap:7px; min-width:0; padding:4px; border:0; border-radius:6px; text-align:left; color:var(--nav-text); background:transparent; font-size:10px; cursor:pointer; }
   .hero-topic:hover, .hero-topic[aria-pressed="true"] { color:#fff; background:rgba(255,255,255,.14); }
-  .hero-topic i { display:inline-block; width:7px; height:7px; margin-right:4px; border-radius:50%; }
+  .hero-topic-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hero-topic-track { height:6px; overflow:hidden; border-radius:4px; background:rgba(255,255,255,.14); }
+  .hero-topic-bar { display:block; width:100%; height:100%; border-radius:inherit; background:#60a5fa; transform:scaleX(0); transform-origin:left; transition:transform 620ms var(--ease-expo); }
+  .hero.entered .hero-topic-bar { transform:scaleX(var(--topic-scale)); }
+  .hero-topic-count { color:#fff; font-variant-numeric:tabular-nums; }
+  .hero-topic-change { min-width:30px; color:#6ee7b7; text-align:right; font-size:9px; font-weight:700; }
+  .hero-topic-change.down { color:#fca5a5; }
+  .hero-topic-change.new { color:#fbbf24; }
+  .hero-empty { margin-top:14px; color:var(--nav-muted); font-size:11px; }
+  .hero-feature { display:grid; grid-template-columns:72px minmax(0,1fr); gap:10px; align-items:center; margin-top:12px; color:#fff; text-decoration:none; }
+  .hero-feature .thumb { width:72px; height:48px; }
+  .hero-feature-text { min-width:0; }
+  .hero-feature-title { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; font-size:11px; line-height:15px; font-weight:700; }
+  .hero-feature-meta { display:block; overflow:hidden; margin-top:4px; color:var(--nav-muted); font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+  .hero-channels { display:grid; gap:4px; margin:12px 0 0; padding:0; list-style:none; }
+  .hero-channels li { display:flex; justify-content:space-between; gap:8px; min-width:0; color:var(--nav-text); font-size:10px; }
+  .hero-channels span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hero-channels b { flex:none; color:#fff; font-variant-numeric:tabular-nums; }
   .wrap { padding: 0 0 32px; }
   .rhead { gap:10px 14px; margin-bottom:12px; }
   .count b { font-size:22px; line-height:28px; font-weight:900; }
@@ -396,7 +405,10 @@
   .cover-kicker { font-size:11px; font-weight:800; letter-spacing:.08em; opacity:.82; }
   .cover-topic { font-size:20px; line-height:26px; font-weight:900; }
   .cover-channel { font-size:12px; opacity:.9; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  @media (max-width: 860px) {
+  @media (max-width: 1280px) {
+    .hero-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width: 720px) {
     body { padding:0 16px 24px; }
     .wrap { padding:0 0 24px; }
     .hero-grid { grid-template-columns:1fr; }
@@ -407,8 +419,6 @@
   @media (max-width: 390px) {
     body { padding-left:12px; padding-right:12px; }
     .hero { padding:10px; }
-    .hero-kinds { gap:5px; }
-    .hero-kind { padding:8px 6px; }
     .wrap { gap:12px; }
     .rtools { gap:6px; }
   }
@@ -558,40 +568,59 @@ function prep(n) {
 function renderHero() {
   const videos = ALL.filter(n => n.kind === 'video').length;
   const tips = ALL.length - videos;
-  const days = Array.from({ length: 7 }, (_, i) => new Date(today().getTime() - (6 - i) * dayMs));
+  const days = Array.from({ length:7 }, (_, i) => new Date(today().getTime() - (6 - i) * dayMs));
+  const cutoff = isoDay(days[0]);
   const daily = days.map(d => ALL.filter(n => n._saved === isoDay(d)).length);
+  const weekTotal = daily.reduce((sum, count) => sum + count, 0);
   const maxDaily = Math.max(1, ...daily);
-  const topics = new Map();
-  for (const n of ALL) for (const topic of n._topics) topics.set(topic, (topics.get(topic) || 0) + 1);
-  const ranked = [...topics].sort((a, b) => b[1] - a[1] || cmpStr(a[0], b[0]));
-  const top = ranked.slice(0, 5).map(([topic, count]) => ({ label:topic, count, topics:[topic] }));
-  if (ranked.length > 5) top.push({ label:'기타', count:ranked.slice(5).reduce((sum, [, count]) => sum + count, 0), topics:ranked.slice(5).map(([topic]) => topic), other:true });
-  const topicTotal = top.reduce((sum, item) => sum + item.count, 0);
-  const colors = ['#60a5fa', '#2dd4bf', '#c4b5fd', '#34d399', '#fbbf24', '#f472b6'];
-  let offset = 0;
-  const slices = top.map(({ label, count, other }, i) => {
-    const length = topicTotal ? count / topicTotal * 213.63 : 0;
-    const color = colors[i % colors.length];
-    const html = `<circle class="slice" cx="44" cy="44" r="34" stroke="${color}" stroke-dasharray="${length.toFixed(2)} 213.63" stroke-dashoffset="${(-offset).toFixed(2)}"${other ? '' : ` data-hero-topic="${esc(label)}" role="button" tabindex="0" aria-label="${esc(label)} 토픽 필터 ${fmtNum(count)}건"`}/>`;
-    offset += length;
-    return html;
+  const weekday = ['일','월','화','수','목','금','토'];
+  const previousWeek = ALL.filter(n => n._saved >= isoDay(new Date(today().getTime() - 13 * dayMs)) && n._saved < cutoff).length;
+  const weekChange = previousWeek ? Math.round((weekTotal - previousWeek) / previousWeek * 100) : null;
+  const weekBadge = weekChange === null ? '' : `<span class="hero-change${weekChange < 0 ? ' down' : ''}">${weekChange > 0 ? '▲' : weekChange < 0 ? '▼' : ''}${Math.abs(weekChange)}%</span>`;
+  const topicCounts = new Map();
+  const previousTopicCounts = new Map();
+  const previousStart = isoDay(new Date(today().getTime() - 34 * dayMs));
+  for (const n of ALL) {
+    if (n._saved >= cutoff) for (const topic of n._topics) {
+      if (topic.trim() && topic !== '기타') topicCounts.set(topic, (topicCounts.get(topic) || 0) + 1);
+    }
+    if (n._saved >= previousStart && n._saved < cutoff) for (const topic of n._topics) {
+      if (topic.trim() && topic !== '기타') previousTopicCounts.set(topic, (previousTopicCounts.get(topic) || 0) + 1);
+    }
+  }
+  const maxTopic = Math.max(1, ...topicCounts.values());
+  const topTopics = [...topicCounts].sort((a, b) => b[1] - a[1] || cmpStr(a[0], b[0])).slice(0, 5);
+  const topicsHtml = topTopics.map(([topic, count]) => {
+    const baseline = (previousTopicCounts.get(topic) || 0) / 4;
+    const change = baseline ? Math.round((count - baseline) / baseline * 100) : null;
+    const changeClass = change === null ? 'new' : change < 0 ? 'down' : '';
+    const changeLabel = change === null ? 'NEW' : `${change > 0 ? '▲' : change < 0 ? '▼' : ''}${Math.abs(change)}%`;
+    return `<button class="hero-topic" type="button" data-hero-topic="${esc(topic)}" role="button" tabindex="0" aria-pressed="${S.topics.has(topic)}" title="${esc(topic)} ${fmtNum(count)}건"><span class="hero-topic-label">${esc(topic)}</span><span class="hero-topic-track"><i class="hero-topic-bar" style="--topic-scale:${count / maxTopic}"></i></span><b class="hero-topic-count" data-count="${count}">0</b><span class="hero-topic-change ${changeClass}">${changeLabel}</span></button>`;
   }).join('');
-  const legend = top.map(({ label, count, topics:items, other }, i) => other
-    ? `<span class="hero-topic hero-topic-static"><i style="background:${colors[i % colors.length]}"></i>${esc(label)} <span>${fmtNum(count)}</span></span>`
-    : `<button class="hero-topic" type="button" data-hero-topic="${esc(label)}" aria-pressed="${items.some(topic => S.topics.has(topic))}" title="${esc(label)} ${fmtNum(count)}건"><i style="background:${colors[i % colors.length]}"></i>${esc(label)} <span>${fmtNum(count)}</span></button>`).join('');
+  const videosThisWeek = ALL.filter(n => n.kind === 'video' && n._saved >= cutoff).sort((a, b) => b._views - a._views);
+  const standout = videosThisWeek[0];
+  const channelCounts = new Map();
+  for (const n of videosThisWeek) if (n._chan) channelCounts.set(n._chan, (channelCounts.get(n._chan) || 0) + 1);
+  const channelsHtml = [...channelCounts].sort((a, b) => b[1] - a[1] || cmpStr(a[0], b[0])).slice(0, 3)
+    .map(([channel, count]) => `<li><span>${esc(channel)}</span><b>${fmtNum(count)}건</b></li>`).join('');
+  const standoutHtml = standout
+    ? `<a href="#" class="hero-feature" data-note="${esc(standout.id)}">${thumb(standout)}<span class="hero-feature-text"><b class="hero-feature-title">${esc(standout.title)}</b><small class="hero-feature-meta">${esc(standout._chan || '채널 미상')} · 조회 ${fmtShort(standout._views)}</small></span></a>`
+    : '<div class="hero-empty">이번 주 저장한 영상이 없습니다</div>';
   $('hero').classList.remove('entered');
   $('hero').innerHTML = `<div class="hero-ambient" aria-hidden="true"><i class="hero-orb hero-orb-1"></i><i class="hero-orb hero-orb-2"></i><i class="hero-sheen"></i></div><div class="hero-grid">
-    <section class="hero-card"><div class="hero-title"><span>전체 지식 노트</span><span>아카이브</span></div>
+    <section class="hero-card"><div class="hero-title"><span>지식 노트</span></div>
       <div class="hero-total"><span data-count="${ALL.length}">0</span> <small>건</small></div>
-      <div class="hero-kinds">${[['all','전체',ALL.length],['video','영상',videos],['tip','꿀팁',tips]].map(([kind,label,count]) => `<button class="hero-kind" type="button" data-hero-kind="${kind}" aria-pressed="${S.kind === kind}"><span>${label}</span><b data-count="${count}">0</b></button>`).join('')}</div>
+      <div class="hero-sub">영상 ${fmtNum(videos)} · 꿀팁 ${fmtNum(tips)}</div>
     </section>
-    <section class="hero-card"><div class="hero-title"><span>최근 저장</span><span>최근 7일</span></div>
-      <div class="hero-save-stats"><div><span>오늘 저장</span><b data-count="${daily[6]}">0</b>건</div><div><span>이번 주 저장</span><b data-count="${daily.reduce((a,b) => a+b, 0)}">0</b>건</div></div>
-      <div class="hero-spark" role="img" aria-label="최근 7일 일별 저장 수">${daily.map((count, i) => `<span class="${i === 6 ? 'today' : ''}" style="--bar-scale:${Math.max(.08, count / maxDaily)}" title="${isoDay(days[i])} ${fmtNum(count)}건"></span>`).join('')}</div>
-      <div class="hero-spark-labels"><span>${isoDay(days[0]).slice(5)}</span><span>오늘</span></div>
+    <section class="hero-card"><div class="hero-title"><span>최근 7일 저장</span></div>
+      <div class="hero-week-total"><b data-count="${weekTotal}">0</b><span>건</span>${weekBadge}</div>
+      <div class="hero-bars" role="img" aria-label="저장 흐름 ${fmtNum(weekTotal)}건">${daily.map((count, i) => `<div class="hero-day${i === 6 ? ' today' : ''}"><span class="hero-day-count">${fmtNum(count)}</span><span class="hero-day-track"><i class="hero-day-bar" style="--bar-scale:${Math.max(.08, count / maxDaily)}"></i></span><span class="hero-day-label">${i === 6 ? '오늘' : weekday[days[i].getDay()]}</span></div>`).join('')}</div>
     </section>
-    <section class="hero-card"><div class="hero-title"><span>토픽 비중</span><span>도넛 또는 토픽을 눌러 필터</span></div>
-      <div class="hero-topic-row"><svg class="hero-donut" viewBox="0 0 88 88" role="img" aria-label="상위 토픽 비중"><circle class="track" cx="44" cy="44" r="34"/>${slices}</svg><div class="hero-legend">${legend || '<span class="hero-title">등록된 토픽이 없습니다</span>'}</div></div>
+    <section class="hero-card"><div class="hero-title"><span>이번 주 뜨는 토픽</span></div>
+      ${topicsHtml ? `<div class="hero-topic-list">${topicsHtml}</div>` : '<div class="hero-empty">이번 주 저장한 토픽이 없습니다</div>'}
+    </section>
+    <section class="hero-card"><div class="hero-title"><span>이번 주 주목</span></div>
+      ${standoutHtml}${channelsHtml ? `<ul class="hero-channels"><li><b>많이 저장한 채널</b></li>${channelsHtml}</ul>` : ''}
     </section>
   </div>`;
   requestAnimationFrame(() => {
@@ -601,7 +630,6 @@ function renderHero() {
   updateHeroSelection();
 }
 function updateHeroSelection() {
-  $('hero').querySelectorAll('[data-hero-kind]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.heroKind === S.kind)));
   $('hero').querySelectorAll('.hero-topic[data-hero-topic]').forEach(el => el.setAttribute('aria-pressed', String(S.topics.has(el.dataset.heroTopic))));
 }
 function animateCount(el, target, duration, from = 0) {
@@ -1187,8 +1215,6 @@ on('pClose', 'click', closePanel);
 on('pBack', 'click', () => { const prev = panelStack.pop(); if (prev) openPanel(prev, 'back'); });
 on('fNew', 'change', e => { S.onlyNew = e.target.checked; apply(); });
 on('hero', 'click', e => {
-  const kind = e.target.closest('[data-hero-kind]');
-  if (kind) { S.kind = kind.dataset.heroKind; apply(); return; }
   const topic = e.target.closest('[data-hero-topic]');
   if (topic) {
     const value = topic.dataset.heroTopic;
