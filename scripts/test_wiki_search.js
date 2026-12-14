@@ -31,7 +31,7 @@ const unit = k => { const v = new Float32Array(DIM); v[k] = 1; return v; };
 const mix = (a, b, w) => { const v = new Float32Array(DIM); v[a] = Math.sqrt(1 - w * w); v[b] = w; return v; };
 const NOTES = [
   { id: 'aaaaaaaa-0000-0000-0000-000000000001', path: 'AI Claude/채널가_클로드 코드 입문_20261001.md', title: '클로드 코드 입문', channel: '채널가', topic: 'AI Claude',
-    tags: ['AI Claude', 'AI 바이브코딩'], upload_date: '2026-10-01', view_count: 1200, video_url: 'https://www.youtube.com/watch?v=AAAAAAAAAAA', hash: 'h1',
+    tags: ['AI Claude', 'AI 바이브코딩'], upload_date: '2026-10-01', saved_date: '2026-10-14', view_count: 1200, video_url: 'https://www.youtube.com/watch?v=AAAAAAAAAAA', hash: 'h1',
     snippet: '클로드 코드 기초', kind: 'video', subscriber_count: 5000, summary_src: 'video', link_url: '', category: '', importance: '', keywords: [] },
   { id: 'aaaaaaaa-0000-0000-0000-000000000002', path: 'AI Claude/채널나_클로드 코드 심화_20261002.md', title: '클로드 코드 심화', channel: '채널나', topic: 'AI Claude',
     tags: ['AI Claude'], upload_date: '2026-10-02', view_count: 300, video_url: 'https://www.youtube.com/watch?v=BBBBBBBBBBB', hash: 'h2',
@@ -89,6 +89,7 @@ const ws = require(path.join(REPO, 'lib', 'wiki_search.js'));
     check('전체 건수 = 인덱스 노트 수', body.total === NOTES.length && body.notes.length === NOTES.length, body.total);
     const n0 = body.notes[0];
     check('화면용 메타가 담긴다 (kind·subscriber_count·summary_src)', n0.kind === 'video' && n0.subscriber_count === 5000 && n0.summary_src === 'video', n0);
+    check('저장일이 목록 API 에 포함된다', n0.saved_date === '2026-10-14', n0.saved_date);
     check('hash 는 보내지 않는다', !('hash' in n0), Object.keys(n0));
     check('빈 값·빈 배열은 뺀다', !('link_url' in n0) && !('keywords' in n0) && body.notes[3].keywords[0] === 'Claude', [n0, body.notes[3]]);
     check('gzip 본문을 풀면 원문과 같다', zlib.gunzipSync(pl.gz).equals(pl.json));

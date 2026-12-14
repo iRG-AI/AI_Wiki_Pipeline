@@ -167,7 +167,7 @@
   .links a:hover { text-decoration: underline; }
   .links svg { opacity: .7; }
   mark { background: var(--warning-15); color: inherit; border-radius: 2px; }
-  .col-chan { width: 17%; } .col-topic { width: 22%; } .col-date { width: 116px; } .col-views { width: 84px; } .col-rel { width: 112px; }
+  .col-chan { width: 17%; } .col-topic { width: 22%; } .col-date { width: 116px; } .col-saved { width: 116px; } .col-views { width: 84px; } .col-rel { width: 112px; }
 
   /* ── 카드 보기 ── */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(264px, 1fr)); gap: var(--space-16); }
@@ -381,9 +381,9 @@ const VIEWS = [[0, '전체'], [1000, '1천+'], [10000, '1만+'], [100000, '10만
 const IMP = ['상', '중', '하'];
 const SORTS = [
   ['rel', '관련도순', 'desc'], ['date', '최신순', 'desc'], ['date_asc', '오래된순', 'asc'], ['views', '조회수순', 'desc'],
-  ['title', '제목순', 'asc'], ['channel', '채널순', 'asc'],
+  ['title', '제목순', 'asc'], ['channel', '채널순', 'asc'], ['saved', '저장일 최신순', 'desc'],
 ];
-const SORT_NAME = { rel: '관련도', date: '날짜', views: '조회수', title: '제목', channel: '채널', topic: '토픽' };
+const SORT_NAME = { rel: '관련도', date: '날짜', saved: '저장일', views: '조회수', title: '제목', channel: '채널', topic: '토픽' };
 
 // ── 숫자 표기 (DS 1.1.23: 1만 이상은 만 · 정수 + 쉼표, 빈 값은 -) ──
 const fmtNum = n => Number(n).toLocaleString('ko-KR');
@@ -406,6 +406,7 @@ function prep(n) {
   n._topics = [...ts];
   n._views = Number(n.view_count) || 0;
   n._date = n.upload_date || '';
+  n._saved = n.saved_date || '';
   n._chan = n.kind === 'tip' ? (n.channel || '').replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '') : n.channel;
   n._vid = n.video_url ? (n.video_url.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1] : '';
   return n;
@@ -442,6 +443,7 @@ function sorter() {
     case 'views': return (a, b) => d * (a._views - b._views) || cmpStr(b._date, a._date);
     case 'title': return (a, b) => d * cmpStr(a.title, b.title);
     case 'channel': return (a, b) => d * cmpStr(a._chan, b._chan) || cmpStr(b._date, a._date);
+    case 'saved': return (a, b) => (!a._saved) - (!b._saved) || (a._saved && b._saved ? d * cmpStr(a._saved, b._saved) : 0) || cmpStr(b._date, a._date);
     case 'topic': return (a, b) => d * cmpStr(a._topics[0] || '힣', b._topics[0] || '힣') || cmpStr(b._date, a._date);
     default: return (a, b) => d * cmpStr(a._date, b._date) || cmpStr(a.title, b.title);
   }
@@ -547,8 +549,8 @@ function apply() {
   if (S.view === 'table') {
     const relCol = MODE !== 'list';
     box.innerHTML = `<div class="card tablebox"><table>
-      <colgroup><col><col class="col-chan"><col class="col-topic hide-sm"><col class="col-date"><col class="col-views hide-sm">${relCol ? '<col class="col-rel">' : ''}</colgroup>
-      <thead><tr>${th('title', '제목')}${th('channel', '채널')}${th('topic', '토픽', 'hide-sm')}${th('date', '올라온 날', 'r')}${th('views', '조회수', 'r hide-sm')}${relCol ? th('rel', '관련도', 'r') : ''}</tr></thead>
+      <colgroup><col><col class="col-chan"><col class="col-topic hide-sm"><col class="col-date"><col class="col-saved hide-sm"><col class="col-views hide-sm">${relCol ? '<col class="col-rel">' : ''}</colgroup>
+      <thead><tr>${th('title', '제목')}${th('channel', '채널')}${th('topic', '토픽', 'hide-sm')}${th('date', '올라온 날', 'r')}${th('saved', '저장일', 'r hide-sm')}${th('views', '조회수', 'r hide-sm')}${relCol ? th('rel', '관련도', 'r') : ''}</tr></thead>
       <tbody id="tb"></tbody></table><div class="sentinel" id="sentinel"></div></div>`;
   } else {
     box.innerHTML = `<div class="grid" id="tb"></div><div class="sentinel" id="sentinel"></div>`;
@@ -593,25 +595,26 @@ const badge0 = n => n.kind === 'tip' ? '<span class="st neutral">꿀팁</span>'
 function rowHtml(n) {
   const open = openId === n.id;
   return `<tr class="row${open ? ' open' : ''}" data-id="${esc(n.id)}" tabindex="0" aria-expanded="${open}">
-    <td><div class="ttl"><span class="t" title="${esc(n.title)}">${hl(n.title)}</span>${badge(n)}</div><div class="mmeta">${esc([n._chan, n._date, n._views ? '조회 ' + fmtShort(n._views) : ''].filter(Boolean).join(' · '))}</div></td>
+    <td><div class="ttl"><span class="t" title="${esc(n.title)}">${hl(n.title)}</span>${badge(n)}</div><div class="mmeta">${esc([n._chan, n._date, n._saved && '저장 ' + n._saved, n._views ? '조회 ' + fmtShort(n._views) : ''].filter(Boolean).join(' · '))}</div></td>
     <td title="${esc(n._chan)}">${n._chan ? esc(n._chan) : '<span class="faint">-</span>'}</td>
     <td class="hide-sm">${tagsHtml(n, 2)}</td>
     <td class="r">${esc(n._date) || '<span class="faint">-</span>'}</td>
+    <td class="r hide-sm">${esc(n._saved) || '<span class="faint">-</span>'}</td>
     <td class="r hide-sm" title="${n._views ? fmtNum(n._views) + '회' : ''}">${n._views ? fmtShort(n._views) : '<span class="faint">-</span>'}</td>
     ${MODE !== 'list' ? `<td class="r">${relHtml(n)}</td>` : ''}
   </tr>${open ? detailHtml(n) : ''}`;
 }
 function detailHtml(n) {
-  const cols = MODE !== 'list' ? 6 : 5;
+  const cols = MODE !== 'list' ? 7 : 6;
   const body = n.snippet ? `<p class="snip">${md(n.snippet)}…</p>`
     : `<p class="snip muted">${n.kind === 'tip' ? '링크로 저장한 꿀팁입니다.' : '요약 미리보기가 없습니다.'}${n.keywords?.length ? ' 키워드 ' + esc(n.keywords.join(' · ')) : ''}</p>`;
-  const meta = [n._chan, n.subscriber_count ? '구독 ' + fmtShort(n.subscriber_count) : '', n._views ? '조회 ' + fmtNum(n._views) + '회' : '', n._date,
+  const meta = [n._chan, n.subscriber_count ? '구독 ' + fmtShort(n.subscriber_count) : '', n._views ? '조회 ' + fmtNum(n._views) + '회' : '', n._date, n._saved && '저장 ' + n._saved,
     n.kind === 'tip' && n.importance ? '중요도 ' + n.importance : ''].filter(Boolean).map(esc).join(' · ');
   return `<tr class="detail"><td colspan="${cols}"><div class="dgrid">${thumb(n)}<div>${body}<div class="dmeta">${meta}</div><div style="margin-top:8px">${tagsHtml(n)}</div>${linksHtml(n)}</div></div></td></tr>`;
 }
 function cardHtml(n) {
   return `<article class="card vcard">${thumb(n)}<div class="cb"><div class="title" data-note="${esc(n.id)}" role="button" tabindex="0">${hl(n.title)}</div>
-    <div class="meta">${esc(n._chan || '')}<br>${esc(n._date)}${n._views ? ' · 조회 ' + fmtShort(n._views) : ''} ${badge(n)}</div>
+    <div class="meta">${esc(n._chan || '')}<br>${esc(n._date)}${n._saved ? ' · 저장 ' + esc(n._saved) : ''}${n._views ? ' · 조회 ' + fmtShort(n._views) : ''} ${badge(n)}</div>
     ${n.snippet ? `<div class="snip">${md(n.snippet)}</div>` : ''}${tagsHtml(n, 3)}${linksHtml(n)}</div></article>`;
 }
 function more() {
@@ -829,12 +832,12 @@ function exportXlsx() {
   const rel = MODE !== 'list';
   const cols = [
     { h: '제목', w: 60 }, { h: '종류', w: 8 }, { h: '채널', w: 24 }, { h: '구독자', w: 10, t: 'n' }, { h: '토픽', w: 36 },
-    { h: '올라온 날', w: 12 }, { h: '조회수', w: 11, t: 'n' }, { h: '요약 방식', w: 11 }, { h: '꿀팁 분류', w: 12 }, { h: '중요도', w: 8 },
+    { h: '올라온 날', w: 12 }, { h: '저장일', w: 12 }, { h: '조회수', w: 11, t: 'n' }, { h: '요약 방식', w: 11 }, { h: '꿀팁 분류', w: 12 }, { h: '중요도', w: 8 },
     { h: '링크', w: 14, t: 'link' }, ...(rel ? [{ h: '관련도', w: 9, t: 'n' }] : []),
   ];
   const rows = LIST.map(n => [
     n.title, n.kind === 'tip' ? '꿀팁' : '영상', n._chan, n.subscriber_count || '', n._topics.join(', '),
-    n._date, n._views || '', n.kind === 'tip' ? '' : (n.summary_src === 'video' ? '영상' : '설명란'), n.kind === 'tip' ? (n.category || '기타') : '', n.importance || '',
+    n._date, n._saved, n._views || '', n.kind === 'tip' ? '' : (n.summary_src === 'video' ? '영상' : '설명란'), n.kind === 'tip' ? (n.category || '기타') : '', n.importance || '',
     [n.video_url || n.link_url || '', n.video_url ? 'YouTube' : '원문'], ...(rel ? [SCORES[n.id]] : []),
   ]);
   const now = new Date();
@@ -916,7 +919,7 @@ async function openPanel(id, push = true) {
   p.hidden = false; requestAnimationFrame(() => p.classList.add('show'));
   $('pBack').hidden = !panelStack.length;
   $('pTitle').innerHTML = esc(n.title);
-  const meta = [n._chan, n.subscriber_count ? '구독 ' + fmtShort(n.subscriber_count) : '', n._views ? '조회 ' + fmtNum(n._views) + '회' : '', n._date].filter(Boolean).map(esc).join(' · ');
+  const meta = [n._chan, n.subscriber_count ? '구독 ' + fmtShort(n.subscriber_count) : '', n._views ? '조회 ' + fmtNum(n._views) + '회' : '', n._date, n._saved && '저장 ' + n._saved].filter(Boolean).map(esc).join(' · ');
   $('pBody').innerHTML = `${n._vid ? `<a class="pthumb" href="${esc(n.video_url)}" target="_blank" rel="noopener">${thumb(n)}</a>` : ''}
     <div class="pmeta">${meta} ${badge(n)}${NEWSET.has(n.id) ? ' <span class="st new">새</span>' : ''}</div>${tagsHtml(n)}${linksHtml(n, true)}
     <div class="md" id="pMd"><p class="muted">불러오는 중입니다</p></div>

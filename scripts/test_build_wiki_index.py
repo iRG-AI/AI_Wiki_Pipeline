@@ -11,7 +11,7 @@
   4) (v4.6) 프론트매터 grade: exclude 노트는 검색 인덱스에서 빠진다 (grade: null·keep 은 그대로)
   5) (v4.7) 검색 화면 필터용 메타(kind·subscriber_count·summary_src·link_url·category·importance·keywords)를 담고, 임베딩 hash 는 그대로
 """
-import os, shutil, sys, tempfile, time
+import os, shutil, sqlite3, sys, tempfile, time
 from contextlib import redirect_stdout
 import io
 
@@ -118,6 +118,11 @@ try:
     check('노트 = 영상 2 + 꿀팁 1 (본문 예시 2개는 제외)', ids == ['aaaaaaaa-0000-0000-0000-00000000001a', 'aaaaaaaa-0000-0000-0000-00000000002b', 'tip-0001'], ids)
     n1 = next(n for n in notes if n['id'].endswith('1a'))
     check('제목·태그·조회수는 프론트매터 값', n1['title'] == '영상 하나' and n1['tags'] == ['AI Claude'] and n1['view_count'] == 10, n1)
+    saved = bsi.collect_notes({n1['id']: '2026-12-14'})
+    saved_n1 = next(n for n in saved if n['id'] == n1['id'])
+    saved_n2 = next(n for n in saved if n['id'].endswith('2b'))
+    check('saved_dates 에 있는 id 만 저장일을 받는다', saved_n1['saved_date'] == '2026-12-14' and saved_n2['saved_date'] == '')
+    check('저장일을 추가해도 임베딩 hash 는 같다', saved_n1['hash'] == n1['hash'])
 
     print('▶ 5. (v4.6) grade: exclude 는 검색에서 제외')
     for rel, nid, g in (('AI Claude/채널가_판매_20260903.md', 'aaaaaaaa-0000-0000-0000-00000000003c', 'exclude'),
@@ -144,6 +149,21 @@ try:
     check('summary_src 없는 옛 노트는 빈 값 · keywords 빈 배열', v1.get('summary_src') == '' and v1.get('keywords') == [], v1)
     check('메타를 더해도 임베딩 hash 는 그대로 (재임베딩 없음)', v1.get('hash') == n1['hash'], [v1.get('hash'), n1['hash']])
     check('네트워크 요청 0건', not calls, calls[:2])
+
+    print('▶ 7. (v4.26) 장부 저장일 — KST 변환 · 읽기 전용 실패 안전')
+    db = os.path.join(tmp, 'library.db')
+    conn = sqlite3.connect(db)
+    conn.executescript(open(os.path.join(REPO, 'lib/library_schema.sql'), encoding='utf-8').read())
+    conn.execute("INSERT INTO videos (record_id, created_at, updated_at) VALUES (?, ?, ?)",
+                 ('video-kst-1', '2026-12-13T16:30:00.000Z', '2026-12-13T16:30:00.000Z'))
+    conn.execute("INSERT INTO tips (record_id, created_at, updated_at) VALUES (?, ?, ?)",
+                 ('tip-kst-1', '2026-12-14T02:00:00.000Z', '2026-12-14T02:00:00.000Z'))
+    conn.commit(); conn.close()
+    dates = bsi.load_saved_dates(db)
+    check('영상·꿀팁 created_at 을 KST 날짜로 읽는다', dates == {'video-kst-1': '2026-12-14', 'tip-kst-1': '2026-12-14'}, dates)
+    missing = os.path.join(tmp, 'missing-library.db')
+    with redirect_stdout(io.StringIO()): empty_dates = bsi.load_saved_dates(missing)
+    check('없는 장부는 빈 맵이며 파일을 만들지 않는다', empty_dates == {} and not os.path.exists(missing))
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

@@ -5,8 +5,10 @@
 # 실행: python3 build_search_index.py [--verify]
 
 import os, re, json, ssl, sys, time, math, hashlib, struct, urllib.error
+from datetime import datetime, timezone, timedelta
 from urllib.request import urlopen, Request
 from wiki_config import VAULT, nfc, load_env
+from lib.library_db import open_existing
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 INDEX_JSON = os.path.join(SCRIPT_DIR, 'wiki_index.json')
@@ -97,9 +99,31 @@ def fm_text(content):
     m = FM_RE.match(content or '')
     return m.group(1) if m else ''
 
-def collect_notes():
+def load_saved_dates(db_path=None):
+    """장부 created_at을 KST 날짜로 읽는다. 조회 실패는 검색 인덱스 빌드를 막지 않는다."""
+    conn = None
+    try:
+        conn = open_existing(db_path, readonly=True)
+        saved_dates = {}
+        for table in ('videos', 'tips'):
+            for row in conn.execute(f'SELECT record_id, created_at FROM {table}'):
+                try:
+                    value = datetime.fromisoformat(row['created_at'].replace('Z', '+00:00'))
+                    if value.tzinfo is None: value = value.replace(tzinfo=timezone.utc)
+                    saved_dates[row['record_id']] = value.astimezone(timezone(timedelta(hours=9))).date().isoformat()
+                except (AttributeError, TypeError, ValueError):
+                    continue
+        return saved_dates
+    except Exception as e:
+        log(f'⚠️ 저장일을 장부에서 읽지 못했습니다: {e}')
+        return {}
+    finally:
+        if conn is not None: conn.close()
+
+def collect_notes(saved_dates=None):
     """Vault 순회 → 노트 메타 + 임베딩 텍스트 목록"""
     notes = []
+    saved_dates = saved_dates or {}
     for root, dirs, files in os.walk(VAULT):
         dirs[:] = [d for d in dirs if not d.startswith('.') and not d.startswith('_')]
         for f in sorted(files):
@@ -150,6 +174,7 @@ def collect_notes():
                 'topic': nfc(os.path.relpath(root, VAULT).split(os.sep)[0]) if root != VAULT else '기타',
                 'tags': tags,
                 'upload_date': fm('upload_date'),
+                'saved_date': saved_dates.get(nid, ''),
                 'view_count': fm_int('view_count'),
                 'video_url': fm('video_url'),
                 # (v4.7) 검색 화면 필터용 메타 — 임베딩 hash 와 무관(재임베딩 없음)
@@ -193,7 +218,7 @@ if __name__ == '__main__':
         verify(); sys.exit(0)
 
     log('🔍 LLM Wiki 검색 인덱스 빌드 시작')
-    notes = collect_notes()
+    notes = collect_notes(load_saved_dates())
     log(f'  노트 수집: {len(notes)}건')
 
     # 중복 notion_id 제거 (뒤에 온 파일 우선 — 최신 동기화본)
