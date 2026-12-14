@@ -142,7 +142,7 @@ function sendJson(res, status, obj, extra) {
 function sendFile(res, name, type) {
   fs.readFile(path.join(__dirname, name), (err, data) => {
     if (err) { sendJson(res, 404, { error: 'Not Found' }); return; }
-    res.writeHead(200, { 'Content-Type': type, ...SEC_HEADERS });
+    res.writeHead(200, { 'Content-Type': type, ...SEC_HEADERS, 'Cache-Control': 'no-store' }); // 화면을 고치면 새로고침만으로 반영
     res.end(data);
   });
 }
