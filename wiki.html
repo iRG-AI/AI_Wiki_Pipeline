@@ -38,7 +38,6 @@
   button, input, select { font: inherit; color: inherit; }
   a { color: var(--brand-primary); }
   :focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
-  @media (prefers-reduced-motion: no-preference) { button, .chip, .opt, tr.row td { transition: background-color 150ms, color 150ms, border-color 150ms; } }
 
   /* ── 머리줄 48 · 검색 ── */
   .top { position: sticky; top: 0; z-index: 10; height: var(--size-header); background: var(--bg-panel); border-bottom: 1px solid var(--line-default); }
@@ -50,6 +49,9 @@
   .qbox { flex: 0 1 480px; min-width: 220px; height: var(--size-btn-md); display: flex; align-items: center; gap: var(--space-6);
     background: var(--bg-panel); border: 1px solid var(--line-default); border-radius: var(--radius-10); padding: 0 var(--space-6) 0 var(--space-12); }
   .qbox:focus-within { outline: 2px solid var(--brand-primary); outline-offset: -1px; border-color: transparent; }
+  .qbox { position: relative; }
+  .qbox::before { content: ''; position: absolute; inset: -3px; border-radius: inherit; box-shadow: 0 0 0 4px rgba(47,91,209,.14), 0 0 18px rgba(47,91,209,.18); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+  .qbox:focus-within::before { opacity: 1; }
   .qbox svg { flex: none; color: var(--text-muted); }
   .qbox input { flex: 1; border: 0; background: transparent; font-size: 14px; font-weight: 500; outline: none; min-width: 0; height: 100%; }
   .qbox input::placeholder { color: var(--text-muted); font-weight: 400; }
@@ -191,7 +193,7 @@
   .sentinel { height: 1px; }
   .skel td { height: var(--size-row); }
   .skel i { display: block; height: 12px; border-radius: 4px; background: var(--line-soft); }
-  @media (prefers-reduced-motion: no-preference) { .skel i { animation: pulse 1.4s ease-in-out infinite; } }
+  .skel i { animation: pulse 1.4s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .45; } }
 
   /* ── 좁은 화면 (DS 1.1.23 에 모바일 기준이 없어 이 화면에서만 정함) ── */
@@ -214,14 +216,14 @@
     .dgrid { grid-template-columns: 1fr; }
     .hide-sm { display: none; }
   }
-  @media (prefers-reduced-motion: no-preference) and (max-width: 860px) { aside.card { transition: transform 300ms; } }
+  @media (max-width: 860px) { aside.card { transition: transform 300ms; } }
   .st.new { background: var(--info-10); border: 1px solid var(--info-30); color: var(--alert-info); }
   .btn-icon svg { flex: none; }
   /* 노트 전체 보기 — 떠 있는 패널이라 그림자 web.shadow.pop 하나 */
   .panel { position: fixed; z-index: 60; top: 0; right: 0; bottom: 0; width: min(680px, 100vw); background: var(--bg-panel); border-left: 1px solid var(--line-default);
     box-shadow: var(--shadow-pop); display: flex; flex-direction: column; transform: translateX(100%); }
   .panel.show { transform: none; }
-  @media (prefers-reduced-motion: no-preference) { .panel { transition: transform 200ms; } }
+  .panel { transition: transform 200ms; }
   .phead { flex: none; height: var(--size-header); display: flex; align-items: center; gap: var(--space-8); padding: 0 var(--space-16); border-bottom: 1px solid var(--line-default); }
   .phead h2 { flex: 1; min-width: 0; font-size: 16px; line-height: 24px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .iconbtn { flex: none; width: var(--size-btn-md); height: var(--size-btn-md); border: 1px solid var(--line-default); background: var(--bg-panel); border-radius: var(--radius-10); cursor: pointer; display: grid; place-items: center; color: var(--text-main); }
@@ -281,6 +283,50 @@
   .prv .prl { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-8); align-items: baseline; margin-top: var(--space-8); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
+  /* ── ERP 스타일 리디자인 · 모션 ── */
+  .hero { position: relative; overflow: hidden; isolation: isolate; }
+  .hero-ambient { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+  .hero-orb { position: absolute; border-radius: 50%; will-change: transform, opacity; }
+  .hero-orb-1 { width: 520px; height: 520px; top: -240px; left: -100px; background: radial-gradient(circle, rgba(85,151,233,.28), transparent 68%); animation: orbDrift1 16s ease-in-out infinite alternate; }
+  .hero-orb-2 { width: 460px; height: 460px; bottom: -240px; right: 14%; background: radial-gradient(circle, rgba(69,189,231,.2), transparent 70%); animation: orbDrift2 19s ease-in-out infinite alternate; }
+  .hero-sheen { position:absolute; top:-40%; left:-30%; width:55%; height:180%; background:linear-gradient(105deg,transparent 20%,rgba(255,255,255,.08) 50%,transparent 80%); transform:translate3d(-130%,0,0) rotate(8deg); animation:heroSheen 9.5s var(--ease-smooth) .4s infinite; will-change:transform,opacity; }
+  @keyframes orbDrift1 { 0% { transform:translate3d(0,0,0) scale(1); opacity:.7; } 100% { transform:translate3d(90px,34px,0) scale(1.14); opacity:1; } }
+  @keyframes orbDrift2 { 0% { transform:translate3d(0,0,0) scale(1); opacity:.6; } 100% { transform:translate3d(-80px,-28px,0) scale(1.18); opacity:.95; } }
+  @keyframes heroSheen { 0% { transform:translate3d(-130%,0,0) rotate(8deg); opacity:0; } 10% { opacity:1; } 38% { transform:translate3d(280%,0,0) rotate(8deg); opacity:.9; } 44%,100% { transform:translate3d(280%,0,0) rotate(8deg); opacity:0; } }
+  .hero-grid { position:relative; z-index:1; }
+  .hero-card { opacity:0; transform:translate3d(0,12px,0); transition:transform 360ms var(--ease-expo),opacity 360ms var(--ease-expo); }
+  .hero.entered .hero-card { opacity:1; transform:translate3d(0,0,0); }
+  .hero.entered .hero-card:nth-child(2) { transition-delay:80ms; }
+  .hero.entered .hero-card:nth-child(3) { transition-delay:160ms; }
+  .hero-spark span { height:100%; transform:scaleY(0); transform-origin:bottom center; transition:transform 620ms var(--ease-expo); }
+  .hero.entered .hero-spark span { transform:scaleY(var(--bar-scale,0)); }
+  .hero-donut .slice { transform:rotate(-90deg) scale(0); transition:transform 720ms var(--ease-expo); transform-origin:44px 44px; }
+  .hero.entered .hero-donut .slice { transform:rotate(-90deg) scale(1); }
+  .hero-card button, .btn, .fchip, .seg button, .chip button { transition:transform 190ms var(--ease-spring),opacity 150ms ease; }
+  .hero-card button:active, .btn:active, .fchip:active, .seg button:active, .chip button:active { transform:scale(.96); }
+  .hero-topic-static { cursor:default; }
+  .hero-kind:hover { transform:translateY(-2px); }
+  .hero-topic:not(.hero-topic-static):hover { transform:translateY(-1px); }
+  tr.row { transition:transform 180ms var(--ease-spring); }
+  tr.row:hover { transform:translate3d(2px,0,0); }
+  tr.row td:first-child { position:relative; }
+  tr.row td:first-child::before { content:''; position:absolute; inset:5px auto 5px 0; width:3px; background:var(--brand-primary); transform:scaleY(0); transform-origin:center; transition:transform 180ms var(--ease-expo); }
+  tr.row:hover td:first-child::before, tr.row.open td:first-child::before { transform:scaleY(1); }
+  .vcard { position:relative; transition:transform 220ms var(--ease-spring),opacity 180ms ease; }
+  .vcard:hover { transform:translate3d(0,-4px,0); }
+  .vcard::before { content:''; position:absolute; z-index:2; inset:0 0 auto; height:3px; background:linear-gradient(90deg,var(--brand-navy),var(--brand-primary)); transform:scaleX(0); transform-origin:left center; transition:transform 220ms var(--ease-expo); }
+  .vcard:hover::before { transform:scaleX(1); }
+  @keyframes listEnter { from { opacity:0; transform:translate3d(0,10px,0); } to { opacity:1; transform:translate3d(0,0,0); } }
+  .row.anim-in, .vcard.anim-in { animation:listEnter var(--motion-duration,360ms) var(--ease-expo) var(--motion-delay,0ms) both; }
+  .rel { overflow:hidden; }
+  .rel i { width:44px !important; transform:scaleX(0); transform-origin:left center; transition:transform 520ms var(--ease-expo); }
+  #results.painted .rel i { transform:scaleX(var(--fill,0)); }
+  @keyframes viewEnter { from { opacity:0; transform:translate3d(0,4px,0); } to { opacity:1; transform:translate3d(0,0,0); } }
+  #results { position:relative; }
+  #results.view-next > .tablebox, #results.view-next > .grid { animation:viewEnter 150ms var(--ease-smooth) both; }
+  .view-snapshot { position:absolute; inset:0 0 auto; z-index:4; overflow:hidden; pointer-events:none; opacity:1; transition:opacity 150ms var(--ease-smooth); }
+  .view-snapshot.fade { opacity:0; }
+
   /* ── ERP 스타일 리디자인 · 정적 KPI 히어로와 A안 필터 ── */
   body { padding: 0 16px 32px; }
   .top-in { padding: 0; }
@@ -300,7 +346,7 @@
   .hero-save-stats span { display:block; color: var(--nav-text); font-size:12px; }
   .hero-save-stats b { display:block; font-size:25px; line-height:32px; }
   .hero-spark { height: 36px; display:flex; align-items:flex-end; gap:6px; margin-top: 10px; }
-  .hero-spark span { flex:1; min-width:4px; height:var(--bar-height); border-radius:3px 3px 1px 1px; background:rgba(147,197,253,.45); }
+  .hero-spark span { flex:1; min-width:4px; border-radius:3px 3px 1px 1px; background:rgba(147,197,253,.45); }
   .hero-spark span.today { background:#60a5fa; }
   .hero-spark-labels { display:flex; justify-content:space-between; color:var(--nav-muted); font-size:10px; }
   .hero-topic-row { display:flex; align-items:center; gap:14px; min-width:0; margin-top:10px; }
@@ -470,7 +516,7 @@ const S = {
 };
 let AUTO = null, autoError = '', autoLoaded = false, autoDays = 14, autoOnlyUnstored = false;
 let LIT = new Set(), ALL = [], BY_ID = new Map(), SCORES = null, MODE = 'list', REL = null, LIST = [], shown = 0, openId = null;
-let chanLimit = 8, REL_TOP = 1, REL_LOW = 0, searchSeq = 0, BUILT = '';
+let chanLimit = 8, REL_TOP = 1, REL_LOW = 0, searchSeq = 0, BUILT = '', hasRenderedList = false, renderedView = '', resultCount = null;
 
 const KIND = [['all', '전체'], ['video', '영상'], ['tip', '꿀팁']];
 const PERIOD = [['all', '전체'], ['7', '1주'], ['30', '1달'], ['90', '3달'], ['365', '1년']];
@@ -526,25 +572,46 @@ function renderHero() {
   const slices = top.map(({ label, count, other }, i) => {
     const length = topicTotal ? count / topicTotal * 213.63 : 0;
     const color = colors[i % colors.length];
-    const html = `<circle class="slice" cx="44" cy="44" r="34" stroke="${color}" stroke-dasharray="${length.toFixed(2)} 213.63" stroke-dashoffset="${(-offset).toFixed(2)}" data-hero-topic="${esc(label)}"${other ? ' data-hero-other="true"' : ''} role="button" tabindex="0" aria-label="${esc(label)} 토픽 필터 ${fmtNum(count)}건"/>`;
+    const html = `<circle class="slice" cx="44" cy="44" r="34" stroke="${color}" stroke-dasharray="${length.toFixed(2)} 213.63" stroke-dashoffset="${(-offset).toFixed(2)}"${other ? '' : ` data-hero-topic="${esc(label)}" role="button" tabindex="0" aria-label="${esc(label)} 토픽 필터 ${fmtNum(count)}건"`}/>`;
     offset += length;
     return html;
   }).join('');
-  const legend = top.map(({ label, count, topics:items, other }, i) => `<button class="hero-topic" type="button" data-hero-topic="${esc(label)}"${other ? ' data-hero-other="true"' : ''} aria-pressed="${items.some(topic => S.topics.has(topic))}" title="${esc(label)} ${fmtNum(count)}건"><i style="background:${colors[i % colors.length]}"></i>${esc(label)} <span>${fmtNum(count)}</span></button>`).join('');
-  $('hero').innerHTML = `<div class="hero-grid">
+  const legend = top.map(({ label, count, topics:items, other }, i) => other
+    ? `<span class="hero-topic hero-topic-static"><i style="background:${colors[i % colors.length]}"></i>${esc(label)} <span>${fmtNum(count)}</span></span>`
+    : `<button class="hero-topic" type="button" data-hero-topic="${esc(label)}" aria-pressed="${items.some(topic => S.topics.has(topic))}" title="${esc(label)} ${fmtNum(count)}건"><i style="background:${colors[i % colors.length]}"></i>${esc(label)} <span>${fmtNum(count)}</span></button>`).join('');
+  $('hero').classList.remove('entered');
+  $('hero').innerHTML = `<div class="hero-ambient" aria-hidden="true"><i class="hero-orb hero-orb-1"></i><i class="hero-orb hero-orb-2"></i><i class="hero-sheen"></i></div><div class="hero-grid">
     <section class="hero-card"><div class="hero-title"><span>전체 지식 노트</span><span>아카이브</span></div>
-      <div class="hero-total">${fmtNum(ALL.length)} <small>건</small></div>
-      <div class="hero-kinds">${[['all','전체',ALL.length],['video','영상',videos],['tip','꿀팁',tips]].map(([kind,label,count]) => `<button class="hero-kind" type="button" data-hero-kind="${kind}" aria-pressed="${S.kind === kind}"><span>${label}</span><b>${fmtNum(count)}</b></button>`).join('')}</div>
+      <div class="hero-total"><span data-count="${ALL.length}">0</span> <small>건</small></div>
+      <div class="hero-kinds">${[['all','전체',ALL.length],['video','영상',videos],['tip','꿀팁',tips]].map(([kind,label,count]) => `<button class="hero-kind" type="button" data-hero-kind="${kind}" aria-pressed="${S.kind === kind}"><span>${label}</span><b data-count="${count}">0</b></button>`).join('')}</div>
     </section>
     <section class="hero-card"><div class="hero-title"><span>최근 저장</span><span>최근 7일</span></div>
-      <div class="hero-save-stats"><div><span>오늘 저장</span><b>${fmtNum(daily[6])}건</b></div><div><span>이번 주 저장</span><b>${fmtNum(daily.reduce((a,b) => a+b, 0))}건</b></div></div>
-      <div class="hero-spark" role="img" aria-label="최근 7일 일별 저장 수">${daily.map((count, i) => `<span class="${i === 6 ? 'today' : ''}" style="--bar-height:${Math.max(3, count / maxDaily * 36)}px" title="${isoDay(days[i])} ${fmtNum(count)}건"></span>`).join('')}</div>
+      <div class="hero-save-stats"><div><span>오늘 저장</span><b data-count="${daily[6]}">0</b>건</div><div><span>이번 주 저장</span><b data-count="${daily.reduce((a,b) => a+b, 0)}">0</b>건</div></div>
+      <div class="hero-spark" role="img" aria-label="최근 7일 일별 저장 수">${daily.map((count, i) => `<span class="${i === 6 ? 'today' : ''}" style="--bar-scale:${Math.max(.08, count / maxDaily)}" title="${isoDay(days[i])} ${fmtNum(count)}건"></span>`).join('')}</div>
       <div class="hero-spark-labels"><span>${isoDay(days[0]).slice(5)}</span><span>오늘</span></div>
     </section>
     <section class="hero-card"><div class="hero-title"><span>토픽 비중</span><span>도넛 또는 토픽을 눌러 필터</span></div>
       <div class="hero-topic-row"><svg class="hero-donut" viewBox="0 0 88 88" role="img" aria-label="상위 토픽 비중"><circle class="track" cx="44" cy="44" r="34"/>${slices}</svg><div class="hero-legend">${legend || '<span class="hero-title">등록된 토픽이 없습니다</span>'}</div></div>
     </section>
   </div>`;
+  requestAnimationFrame(() => {
+    $('hero').classList.add('entered');
+    $('hero').querySelectorAll('[data-count]').forEach(el => animateCount(el, Number(el.dataset.count), 900));
+  });
+  updateHeroSelection();
+}
+function updateHeroSelection() {
+  $('hero').querySelectorAll('[data-hero-kind]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.heroKind === S.kind)));
+  $('hero').querySelectorAll('.hero-topic[data-hero-topic]').forEach(el => el.setAttribute('aria-pressed', String(S.topics.has(el.dataset.heroTopic))));
+}
+function animateCount(el, target, duration, from = 0) {
+  const start = performance.now();
+  const tick = now => {
+    const progress = Math.min(1, (now - start) / duration);
+    el.textContent = fmtNum(Math.round(from + (target - from) * (1 - Math.pow(1 - progress, 4))));
+    if (progress < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 // ── 필터 ──
@@ -664,22 +731,35 @@ function renderChips() {
 
 // ── 결과 ──
 function apply() {
-  renderHero();
+  updateHeroSelection();
   LIST = base().filter(n => passes(n, null)).sort(sorter());
   shown = 0;
+  const box = $('results');
+  const viewChanged = renderedView && renderedView !== S.view;
+  const oldView = viewChanged ? box.firstElementChild?.cloneNode(true) : null;
+  if (oldView) { oldView.classList.add('view-snapshot'); oldView.removeAttribute('id'); oldView.querySelectorAll('[id]').forEach(el => el.removeAttribute('id')); oldView.setAttribute('aria-hidden', 'true'); }
+  box.classList.toggle('view-next', Boolean(viewChanged));
+  renderedView = S.view;
   const total = ALL.length;
   if (MODE === 'list') {
-    $('count').innerHTML = LIST.length === total ? `<b>${fmtNum(total)}</b>건` : `<b>${fmtNum(LIST.length)}</b>건 · 전체 ${fmtNum(total)}건`;
+    $('count').innerHTML = LIST.length === total ? `<b data-result-count="${LIST.length}">${fmtNum(total)}</b>건` : `<b data-result-count="${LIST.length}">${fmtNum(LIST.length)}</b>건 · 전체 ${fmtNum(total)}건`;
     $('mode').className = 'mode'; $('mode').textContent = '';
   } else {
-    $('count').innerHTML = `<b>${fmtNum(LIST.length)}</b>건 · ‘${esc(S.q)}’ 관련`;
+    $('count').innerHTML = `<b data-result-count="${LIST.length}">${fmtNum(LIST.length)}</b>건 · ‘${esc(S.q)}’ 관련`;
     $('mode').className = MODE === 'keyword' ? 'mode warn' : 'mode';
     $('mode').textContent = MODE === 'keyword' ? '의미 검색 한도에 걸려 글자가 맞는 것만 찾았습니다' : (() => { const N = LIST.filter(n => LIT.has(n.id)).length; return `글자 일치 ${fmtNum(N)}건 + 뜻이 가까운 ${fmtNum(LIST.length - N)}건`; })();
   }
+  const countEl = $('count').querySelector('[data-result-count]');
+  if (countEl && resultCount !== null && resultCount !== LIST.length) {
+    countEl.textContent = fmtNum(resultCount);
+    animateCount(countEl, LIST.length, 260, resultCount);
+  }
+  resultCount = LIST.length;
   renderFacets(); renderChips(); renderSortSel(); writeHash();
-  const box = $('results');
   if (!LIST.length) {
     box.innerHTML = `<div class="card empty"><b>조건에 맞는 항목이 없습니다</b>${hasFilters() ? '필터를 하나씩 빼 보세요. <button class="txtbtn" type="button" id="emptyClear">필터 모두 지우기</button>' : MODE !== 'list' ? '다른 말로 검색해 보세요.' : ''}</div>`;
+    hasRenderedList = true;
+    if (oldView) { box.append(oldView); requestAnimationFrame(() => oldView.classList.add('fade')); setTimeout(() => { oldView.remove(); box.classList.remove('view-next'); }, 170); }
     return;
   }
   if (S.view === 'table') {
@@ -692,6 +772,10 @@ function apply() {
     box.innerHTML = `<div class="grid" id="tb"></div><div class="sentinel" id="sentinel"></div>`;
   }
   more();
+  hasRenderedList = true;
+  if (oldView) { box.append(oldView); requestAnimationFrame(() => oldView.classList.add('fade')); setTimeout(() => { oldView.remove(); box.classList.remove('view-next'); }, 170); }
+  box.classList.remove('painted');
+  requestAnimationFrame(() => box.classList.add('painted'));
   io.observe($('sentinel'));
 }
 function th(key, label, cls = '') {
@@ -723,14 +807,15 @@ function relHtml(n) {
   const s = SCORES?.[n.id];
   if (s == null) return '<span class="faint">-</span>';
   const w = Math.max(4, Math.round(44 * (s - REL_LOW) / ((REL_TOP - REL_LOW) || 1)));
-  return `<span class="rel"><i style="width:${w}px"></i>${MODE === 'keyword' ? s : s.toFixed(2)}</span>`;
+  return `<span class="rel"><i style="--fill:${w / 44}"></i>${MODE === 'keyword' ? s : s.toFixed(2)}</span>`;
 }
 const badge = n => (NEWSET.has(n.id) ? '<span class="st new" title="지난 방문 뒤 새로 들어왔습니다">새</span>' : '') + badge0(n);
 const badge0 = n => n.kind === 'tip' ? '<span class="st neutral">꿀팁</span>'
   : n.summary_src === 'video' ? '<span class="st done" title="영상을 직접 보고 만든 요약">영상 요약</span>' : '';
-function rowHtml(n) {
+function rowHtml(n, index, duration) {
   const open = openId === n.id;
-  return `<tr class="row${open ? ' open' : ''}" data-id="${esc(n.id)}" tabindex="0" aria-expanded="${open}">
+  const animate = duration && index < 30;
+  return `<tr class="row${open ? ' open' : ''}${animate ? ' anim-in' : ''}" style="--motion-delay:${index * (duration === 360 ? 24 : 3)}ms;--motion-duration:${duration || 0}ms" data-id="${esc(n.id)}" tabindex="0" aria-expanded="${open}">
     <td><div class="ttl"><span class="t" title="${esc(n.title)}">${hl(n.title)}</span>${badge(n)}</div><div class="mmeta">${esc([n._chan, n._date, n._saved && '저장 ' + n._saved, n._views ? '조회 ' + fmtShort(n._views) : ''].filter(Boolean).join(' · '))}</div></td>
     <td title="${esc(n._chan)}">${n._chan ? esc(n._chan) : '<span class="faint">-</span>'}</td>
     <td class="hide-sm">${tagsHtml(n, 2)}</td>
@@ -748,18 +833,21 @@ function detailHtml(n) {
     n.kind === 'tip' && n.importance ? '중요도 ' + n.importance : ''].filter(Boolean).map(esc).join(' · ');
   return `<tr class="detail"><td colspan="${cols}"><div class="dgrid">${thumb(n)}<div>${body}<div class="dmeta">${meta}</div><div style="margin-top:8px">${tagsHtml(n)}</div>${linksHtml(n)}</div></div></td></tr>`;
 }
-function cardHtml(n) {
+function cardHtml(n, index, duration) {
   const topic = n._topics[0] || n.category || '기타';
   const tone = [...topic].reduce((hash, ch) => (hash * 31 + ch.charCodeAt(0)) >>> 0, 0) % 8;
-  const cover = `<div class="cover" data-tone="${tone}"><span class="cover-kicker">${n.kind === 'tip' ? 'AI TIP' : 'VIDEO'}</span><b class="cover-topic">${esc(topic)}</b><span class="cover-channel">${esc(n._chan || '채널 미상')}</span></div>`;
-  return `<article class="card vcard">${cover}<div class="cb"><div class="title" data-note="${esc(n.id)}" role="button" tabindex="0">${hl(n.title)}</div>
+  const cover = n._vid ? thumb(n) : `<div class="cover" data-tone="${tone}"><span class="cover-kicker">${n.kind === 'tip' ? 'AI TIP' : 'VIDEO'}</span><b class="cover-topic">${esc(topic)}</b><span class="cover-channel">${esc(n._chan || '채널 미상')}</span></div>`;
+  const animate = duration && index < 30;
+  return `<article class="card vcard${animate ? ' anim-in' : ''}" style="--motion-delay:${index * (duration === 360 ? 24 : 3)}ms;--motion-duration:${duration || 0}ms">${cover}<div class="cb"><div class="title" data-note="${esc(n.id)}" role="button" tabindex="0">${hl(n.title)}</div>
     <div class="meta">${esc(n._chan || '')}<br>${esc(n._date)}${n._saved ? ' · 저장 ' + esc(n._saved) : ''}${n._views ? ' · 조회 ' + fmtShort(n._views) : ''} ${badge(n)}</div>
     ${n.snippet ? `<div class="snip">${md(n.snippet)}</div>` : ''}${tagsHtml(n, 3)}${linksHtml(n)}</div></article>`;
 }
 function more() {
   const tb = $('tb'); if (!tb) return;
-  const next = LIST.slice(shown, shown + PAGE);
-  tb.insertAdjacentHTML('beforeend', next.map(S.view === 'table' ? rowHtml : cardHtml).join(''));
+  const start = shown;
+  const next = LIST.slice(start, start + PAGE);
+  const duration = start >= 30 ? 0 : (hasRenderedList ? 180 : 360);
+  tb.insertAdjacentHTML('beforeend', next.map((n, i) => S.view === 'table' ? rowHtml(n, start + i, duration) : cardHtml(n, start + i, duration)).join(''));
   shown += next.length;
 }
 const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && shown < LIST.length) more(); }, { rootMargin: '800px' });
@@ -901,6 +989,7 @@ async function loadAll(silent) {
   BY_ID = new Map(ALL.map(n => [n.id, n]));
   BY_BASE = new Map(ALL.map(n => [nfc((n.path || '').split('/').pop().replace(/\.md$/, '')), n.id]));
   computeNew();
+  renderHero();
   const tips = ALL.filter(n => n.kind === 'tip').length;
   $('brandSub').textContent = `영상 ${fmtNum(ALL.length - tips)}건 · 꿀팁 ${fmtNum(tips)}건`;
 }
@@ -1103,9 +1192,7 @@ on('hero', 'click', e => {
   const topic = e.target.closest('[data-hero-topic]');
   if (topic) {
     const value = topic.dataset.heroTopic;
-    const values = topic.dataset.heroOther
-      ? [...new Set(ALL.flatMap(n => n._topics))].map(name => [name, ALL.filter(n => n._topics.includes(name)).length]).sort((a,b) => b[1] - a[1] || cmpStr(a[0],b[0])).slice(5).map(([name]) => name)
-      : [value];
+    const values = [value];
     if (values.length && values.every(name => S.topics.has(name))) values.forEach(name => S.topics.delete(name));
     else values.forEach(name => S.topics.add(name));
     apply();
