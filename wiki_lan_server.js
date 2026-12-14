@@ -9,7 +9,7 @@
 //   1) WIKI_LAN_ALLOW_CIDR 대역과 루프백에서 온 요청만 받는다.
 //      미설정·형식 오류면 127.0.0.1 에만 바인딩한다 (fail-closed. 죽지 않으므로 launchd 재시작 루프도 없다).
 //   2) 클라이언트 IP 는 소켓 주소만 본다. X-Forwarded-For 는 위조 가능하므로 읽지 않는다.
-//   3) Host 헤더가 localhost / IPv4 / *.local 이 아니면 거부한다 (DNS 리바인딩 차단).
+//   3) Host 헤더가 localhost / IPv4 / *.local / <기기>.<tailnet>.ts.net 이 아니면 거부한다 (DNS 리바인딩 차단).
 //   4) IP당 분당 60요청. AI 답변은 IP당 분당 5회 + 전체 24시간 WIKI_LAN_ASK_DAILY_MAX 회(기본 20).
 //      AI 답변은 scheduler·wiki-ingest 와 같은 Gemini 무료 키를 쓴다. 한도를 풀면 본 파이프라인이 굶는다.
 //   5) Gemini 401/403 은 lib/wiki_search.js 의 래치가 이후 호출을 전면 차단한다 (보안 원칙 1).
@@ -98,7 +98,8 @@ function isAllowed(ip) {
 
 function hostOk(req) {
   const h = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
-  return h === 'localhost' || net.isIPv4(h) || /^[a-z0-9-]+\.local$/.test(h);
+  // *.ts.net = Tailscale serve 가 루프백으로 넘겨 주는 사설망 주소(대표님 휴대폰)
+  return h === 'localhost' || net.isIPv4(h) || /^[a-z0-9-]+\.local$/.test(h) || /^[a-z0-9-]+\.[a-z0-9-]+\.ts\.net$/.test(h);
 }
 
 // ── 한도 ──
