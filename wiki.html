@@ -607,17 +607,22 @@ function renderHero() {
     const currentWeek = inRange(n, weekStart);
     const previousPeriod = n._saved >= previousStart && n._saved < weekStart;
     if (!currentWeek && !previousPeriod) continue;
+    const seen = new Set();
     for (const word of titleWords(n.title || '')) {
+      const key = word.toLowerCase(); // Claude · claude 를 한 단어로 센다
+      if (seen.has(key)) continue;
+      seen.add(key);
       if (currentWeek) {
-        const stat = keywordStats.get(word) || { count:0, channels:new Set() };
+        const stat = keywordStats.get(key) || { count:0, channels:new Set(), forms:new Map() };
         stat.count++;
+        stat.forms.set(word, (stat.forms.get(word) || 0) + 1);
         if (n._chan) stat.channels.add(n._chan);
-        keywordStats.set(word, stat);
-      } else previousKeywordCounts.set(word, (previousKeywordCounts.get(word) || 0) + 1);
+        keywordStats.set(key, stat);
+      } else previousKeywordCounts.set(key, (previousKeywordCounts.get(key) || 0) + 1);
     }
   }
   const keywords = [...keywordStats].filter(([, stat]) => stat.count >= 3 && stat.channels.size >= 2)
-    .map(([word, stat]) => ({ word, count:stat.count, score:stat.count / ((previousKeywordCounts.get(word) || 0) / 4 + 1), previous:previousKeywordCounts.get(word) || 0 }))
+    .map(([key, stat]) => ({ word:[...stat.forms].sort((a, b) => b[1] - a[1] || cmpStr(a[0], b[0]))[0][0], count:stat.count, score:stat.count / ((previousKeywordCounts.get(key) || 0) / 4 + 1), previous:previousKeywordCounts.get(key) || 0 }))
     .sort((a, b) => b.score - a.score || b.count - a.count || cmpStr(a.word, b.word)).slice(0, 6);
   const keywordHtml = keywords.map((item, i) => `<button class="hero-key-chip" type="button" data-hero-keyword="${esc(item.word)}" aria-pressed="${S.q === item.word}" style="--motion-delay:${i * 60}ms"><span>${esc(item.word)}</span><b class="hero-key-count">${fmtNum(item.count)}</b>${item.previous ? `<span class="hero-key-growth">▲×${item.score.toFixed(1)}</span>` : '<span class="hero-key-badge">NEW</span>'}</button>`).join('');
 
