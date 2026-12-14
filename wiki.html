@@ -22,7 +22,7 @@
     --scrim: rgba(0, 0, 0, .5);
     --radius-8: 8px; --radius-10: 10px; --radius-12: 12px; --radius-card: 16px; --radius-full: 9999px;
     --space-4: 4px; --space-6: 6px; --space-8: 8px; --space-12: 12px; --space-16: 16px; --space-24: 24px; --space-32: 32px;
-    --size-header: 48px; --size-btn-md: 32px; --size-btn-sm: 28px; --size-row: 30px; --content-max: 1600px;
+    --size-header: 48px; --size-btn-md: 32px; --size-btn-sm: 28px; --size-row: 30px; --content-max: none;
     --font-web: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -36,7 +36,7 @@
 
   /* ── 머리줄 48 · 검색 ── */
   .top { position: sticky; top: 0; z-index: 10; height: var(--size-header); background: var(--bg-panel); border-bottom: 1px solid var(--line-default); }
-  .top-in { max-width: var(--content-max); height: 100%; margin: 0 auto; padding: 0 var(--space-32); display: flex; gap: var(--space-16); align-items: center; }
+  .top-in { max-width: var(--content-max); height: 100%; margin: 0 auto; padding: 0 var(--space-16); display: flex; gap: var(--space-16); align-items: center; }
   .brand { display: flex; gap: var(--space-8); align-items: baseline; white-space: nowrap; padding-left: calc(var(--space-16) + 1px); }  /* 필터 카드 안쪽 글자선(테두리 1 + 안쪽 16)에 맞춤 */
   .brand b { font-size: 16px; line-height: 24px; font-weight: 800; }
   .brand .logo { font-size: 18px; line-height: 24px; margin-right: -2px; }
@@ -61,7 +61,7 @@
   .btn-filter { display: none; }
 
   /* ── 본문 ── */
-  .wrap { max-width: var(--content-max); margin: 0 auto; padding: var(--space-24) var(--space-32) var(--space-32);
+  .wrap { max-width: var(--content-max); margin: 0 auto; padding: var(--space-16) var(--space-16) var(--space-32);
     display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--space-16); align-items: start; }  /* 320 = 종류·날짜·조회수 칩이 한 줄 (10-14) */
   .card { background: var(--bg-panel); border: 1px solid var(--line-default); border-radius: var(--radius-card); }
 
@@ -167,7 +167,7 @@
   .links a:hover { text-decoration: underline; }
   .links svg { opacity: .7; }
   mark { background: var(--warning-15); color: inherit; border-radius: 2px; }
-  .col-chan { width: 17%; } .col-topic { width: 22%; } .col-date { width: 116px; } .col-saved { width: 116px; } .col-views { width: 84px; } .col-rel { width: 112px; }
+  .col-chan { width: 200px; } .col-topic { width: 260px; } .col-date { width: 116px; } .col-saved { width: 116px; } .col-views { width: 84px; } .col-rel { width: 112px; }
 
   /* ── 카드 보기 ── */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(264px, 1fr)); gap: var(--space-16); }
