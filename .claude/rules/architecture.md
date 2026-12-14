@@ -40,7 +40,7 @@ paths:
 |---|---|---|---|
 | `http://localhost:3000/wiki` | `server.js` | `127.0.0.1:3000` | 이 맥에서 직접 |
 | `http://<맥이름>.local:3100/wiki` | `wiki_lan_server.js` | `0.0.0.0:3100` + 대역 필터 | 집 안 다른 컴퓨터(가족) |
-| `http://<기기>.<tailnet>.ts.net:8080/wiki` | `wiki_lan_server.js` (Tailscale serve → `127.0.0.1:3100`) | 사설망(tailnet)만 · Funnel 없음 | (v4.32.0) 대표님 휴대폰 · 밖에서 |
+| `http://<기기>.<tailnet>.ts.net/wiki` | `wiki_lan_server.js` (Tailscale serve 80 → `127.0.0.1:3100`) | 사설망(tailnet)만 · Funnel 없음 | (v4.32.0 · v4.32.1 에 8080 → 80) 대표님·가족 휴대폰·노트북 · 밖에서 |
 | MCP `wiki-search` | `wiki_mcp.js` (stdio) | 없음 | Claude Code 대화 중 |
 
 - **`server.js`를 `0.0.0.0`으로 열지 말 것.** `/api/master-ingest`(스케줄러 실행)·`/api/config`(키 노출)가 같이 열린다. (노션 쓰기 프록시·`/api/sync-obsidian` 은 v4.0 에서 제거) 집 안 공유는 `wiki_lan_server.js`가 전담한다.
