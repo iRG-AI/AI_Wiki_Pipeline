@@ -522,7 +522,7 @@ const EXT = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke=
 const S = {
   q: '', kind: 'all', topics: new Set(), topicMode: 'any', period: 'all', from: '', to: '',
   views: 0, summary: 'all', channels: new Set(), cats: new Set(), imp: new Set(), onlyNew: false,
-  sort: 'date', dir: 'desc', view: 'table', tab: '',
+  sort: 'date', dir: 'desc', view: 'card', tab: '',
 };
 let AUTO = null, autoError = '', autoLoaded = false, autoDays = 14, autoOnlyUnstored = false;
 let LIT = new Set(), ALL = [], BY_ID = new Map(), SCORES = null, MODE = 'list', REL = null, LIST = [], shown = 0, openId = null;
@@ -909,7 +909,7 @@ function writeHash() {
   if (S.cats.size) p.set('cat', [...S.cats].join('|'));
   if (S.imp.size) p.set('imp', [...S.imp].join('|'));
   if (!(S.sort === 'date' && S.dir === 'desc' && !S.q) && !(S.sort === 'rel' && S.q)) p.set('sort', S.sort + ':' + S.dir);
-  if (S.view !== 'table') p.set('view', S.view);
+  if (S.view !== 'card') p.set('view', S.view);
   if (S.onlyNew) p.set('new', '1');
   if (S.tab) p.set('tab', S.tab);
   if (PANEL_ID) p.set('note', PANEL_ID);
@@ -933,7 +933,7 @@ function readHash() {
   if (sk && SORT_NAME[sk]) { S.sort = sk; S.dir = sd === 'asc' ? 'asc' : 'desc'; }
   else if (S.q) { S.sort = 'rel'; S.dir = 'desc'; } else { S.sort = 'date'; S.dir = 'desc'; }
   S.tab = IS_LOCAL && ['proposals', 'auto'].includes(p.get('tab')) ? p.get('tab') : '';
-  S.view = p.get('view') === 'card' ? 'card' : (loadPref('view') === 'card' && !p.has('view') ? 'card' : 'table');
+  S.view = p.get('view') === 'table' ? 'table' : (loadPref('view') === 'table' && !p.has('view') ? 'table' : 'card');
 }
 function loadPref(k) { try { return localStorage.getItem('wiki.' + k); } catch { return null; } }
 function savePref(k, v) { try { localStorage.setItem('wiki.' + k, v); } catch { /* 저장을 막은 브라우저 */ } }
