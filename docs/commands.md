@@ -54,7 +54,7 @@ python3 wiki_ingest.py --seed-from-pages [--apply]   # (v4.5 1회) 옛 _wiki 페
 
 # 기존 영상 일괄 마이그레이션 — v4.0 에서 은퇴 (legacy_scripts/migrate_classify.js, 노션 전제라 그대로 돌지 않는다)
 
-# 회귀 테스트 22종 — 네트워크 0회, 실제 장부·Vault·.env 무관 (데몬과 같은 인터프리터로)
+# 회귀 테스트 23종 — 네트워크 0회, 실제 장부·Vault·.env 무관 (데몬과 같은 인터프리터로)
 /opt/homebrew/bin/node scripts/test_scheduler_guards.js      # 37/37  장부 캐시·재시도·배치 조회(길이·공개 상태)·시트 미러·장부 백업 훅·실행 실패 알림·요약 방식 저장·재요약 단계 무해 · (v4.18) 텔레그램 꿀팁 훅
 /opt/homebrew/bin/node scripts/test_video_summary.js         # 35/35  (v4.6) 실제 영상 요약 — 요청 모양·영상 토큰 0·대체 경로·403 연속·분량 상한·등급 · (v4.6-b) 모델별 thinking·대체 없음·예약·bad_summary 사유 · (v4.11) 5xx 상한 · (v4.12) 판매 비중·본론 신호 · (v4.13) 모델·키별 분량 · (v4.17) not_ai 토픽 조건 (가짜 요청)
 /opt/homebrew/bin/node scripts/test_auto_candidates.js       # 11/11  (v4.24) 자동 후보 수집기 — RSS 파싱·필터·하루 1회·백오프·구독 0건·(v4.25.1) 인증 중단 (가짜 요청)
@@ -77,8 +77,9 @@ python3 wiki_ingest.py --seed-from-pages [--apply]   # (v4.5 1회) 옛 _wiki 페
 /opt/homebrew/bin/node scripts/test_proposals.js             # 33/33  (v4.20) 제안함 — 읽기·승인(스킬 설치)·409·보류·거절·되돌리기 (임시 폴더)
 /opt/homebrew/bin/python3 scripts/test_skill_review.py       # 55/55  (v4.20) 매일 Wiki 검토 — 대상·검증·기준점·알림·(v4.21) 투자·backfill·꿀팁 우선 (가짜 claude·가짜 텔레그램)
 /opt/homebrew/bin/python3 scripts/test_compare_auto_candidates.py # 13/13 자동 후보 비교 — pool·점수·지표·캐시·dry-run·읽기 전용
+/opt/homebrew/bin/python3 scripts/test_judge_run.py # 47/47 정시 실행 판정 — 수집·판정·알림 경계·fallback
 
-# (2026-10-31) 회귀 테스트 22종 한 번에 — 마지막 줄 RESULT: 22/22 통과, 실패하면 exit 1
+# (2026-10-31) 회귀 테스트 23종 한 번에 — 마지막 줄 RESULT: 23/23 통과, 실패하면 exit 1
 scripts/run_all_tests.sh             # all | js | py
 # (2026-10-31) 실행 PM 세션 띄우기 (Opus + 워커 서브에이전트, 「운영 체계」 절)
 ./pm-wiki.sh                         # --rc 면 Remote Control
@@ -144,3 +145,9 @@ const hit=want.filter(x=>mine.has(x));
 console.log('채널:',[...new Set([...mine.values()].map(s=>s.channelTitle))].join(','),'| 일치',hit.length+'/'+want.length);
 console.log(hit.length===want.length?'✅ 일치':'❌ 불일치 — 재발급 필요');})();"
 ```
+
+# 정시 실행 판정 (v4.34) — dry-run은 실제 자료 판정 후 알림 미리보기만
+/opt/homebrew/bin/python3 scripts/judge_run.py --dry-run
+/opt/homebrew/bin/python3 scripts/judge_run.py --from-raw=<JSON 파일> # 판정만, 발송 없음
+/opt/homebrew/bin/python3 scripts/judge_run.py --save-raw=<JSON 파일> --dry-run # raw 저장 + 미리보기
+# 되돌리기 (설치 후 PM 전용): launchctl bootout gui/$(id -u)/com.irichgreen.run-judge

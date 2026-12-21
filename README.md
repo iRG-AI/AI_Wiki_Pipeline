@@ -1,6 +1,6 @@
 # 🎬 YouTube + 📎 카카오톡·텔레그램 → 로컬 장부 → Obsidian LLM Wiki (+ 구글 시트 미러)
 
-**현재 버전: v4.33.0** (2026-12-21)
+**현재 버전: v4.34.0** (2026-12-21)
 
 YouTube 재생목록의 영상을 **Gemini AI**가 실제 영상을 보고 요약·분류하고, 카카오톡 '나와의 채팅'과 텔레그램 전용 봇 방에 공유해 둔 **AI 자료 링크**를 자동 수집하여
 맥 안의 **로컬 장부**(SQLite 파일 `data/library.db`)에 적재한 뒤, **Obsidian**으로 동기화해 하나의 **LLM Wiki** 지식베이스로 합성하는 자동화 파이프라인입니다.
@@ -15,7 +15,7 @@ YouTube 재생목록의 영상을 **Gemini AI**가 실제 영상을 보고 요�
 
 * **Agentic Tool**: Claude Code (Claude Desktop Code 탭) — 실행 PM `pm-wiki` + 워커 서브에이전트(implementer · verifier · investigator · scribe, `.claude/agents/`) · 훅 게이트(`.claude/hooks/`) · Cowork(claude.ai 프로젝트 — 정시 실행 관찰·상담)
 * **사용 AI 모델**: Claude Opus(PM · 검수 · 조사) · Claude Sonnet(구현) · Claude Haiku(문서 기록) — 파이프라인이 런타임에 쓰는 Gemini 모델은 「🛠️ 기술 스택」
-* **Coding Style**: **Vibe Coding** — 작업지시서(`docs/tasks/`) → 구현 → 기준표 검수 → 회귀 테스트 22종 → push. 보안·계정 보호 1순위, dry-run 기본, 실패 시 멈춤(fail-closed)
+* **Coding Style**: **Vibe Coding** — 작업지시서(`docs/tasks/`) → 구현 → 기준표 검수 → 회귀 테스트 23종 → push. 보안·계정 보호 1순위, dry-run 기본, 실패 시 멈춤(fail-closed)
 
 ---
 
@@ -39,7 +39,7 @@ YouTube 재생목록의 영상을 **Gemini AI**가 실제 영상을 보고 요�
 - 📱 **텔레그램 알림** — 장부 저장·재요약·카톡·텔레그램 꿀팁·시트·Obsidian 결과 통합 전송
 - 🚨 **실행 실패 알림 (v4.2)** — 영상을 하나도 확인하지 못한 실행·치명적 오류는 바로, 네트워크가 죽어 못 보낸 알림·도중에 멈춘 실행·빠진 정시 실행은 다음 실행이 알림 (`.run_state.json`)
 - 🧭 **매일 Wiki 검토 (v4.20)** — 매일 08:30 새로 들어온 영상·꿀팁을 Claude 가 읽고 스킬/적용 제안 0~5건(투자 포함·꿀팁 우선) → 텔레그램 알림 → 제안함 화면에서 승인(스킬 설치)·보류·거절
-- ⏰ **launchd 자동 스케줄링** — 웹 서버·집 안 검색 서버 상주, 스케줄러 00/06/12/18시 · Wiki 인제스트 17:30 (둘 다 `caffeinate -i` 로 감싸 실행 중 유휴 잠자기 방지)
+- ⏰ **launchd 자동 스케줄링** — 웹 서버·집 안 검색 서버 상주, 스케줄러 00/06/12/18시 · Wiki 인제스트 17:30 · 정시 판정 00/06/12/18시 25분 (`caffeinate -i`)
 
 ---
 
@@ -289,6 +289,7 @@ AI_Wiki_Pipeline/
 ├── spec_sheet.html                    # (옛) v2.1 기술 명세서 — 기록용
 ├── google_ai_pro_policy_analysis.html # (옛) Google AI Pro 한도 변경 분석 리포트(2026-05) — 기록용
 ├── com.irichgreen.skill-review.plist  # (v4.20) 매일 08:30 skill_review.py (원본)
+├── com.irichgreen.run-judge.plist     # (v4.34) 정시 판정 00/06/12/18시 25분 (원본)
 ├── install-skill-review.sh            # (v4.20) skill-review launchd 설치 (plist 복사 → load)
 ├── lib/
 │   ├── library.js                     # (v4.0) 장부 Node 헬퍼 (openLibrary·insertVideo·addTopic·updateStats · v4.6-b 재요약 updateResummary)
@@ -310,10 +311,13 @@ AI_Wiki_Pipeline/
 │   ├── migrate_library.py             # (v4.5·v4.6) 장부 스키마 이전 1·2 → 3 (dry-run 기본, 백업 먼저)
 │   ├── clean_pending_queue.js         # 대기 큐 중복 제거 + dead-letter 격리
 │   ├── compare_auto_candidates.py     # 자동 후보 점수 비교 보고서 (읽기 전용 장부)
-│   ├── run_all_tests.sh               # 회귀 테스트 22종 한 번에 (마지막 줄 RESULT: 22/22 통과)
+│   ├── judge_run.py                   # 정시 실행 상태 수집·판정·이상 알림 (v4.34)
+│   ├── run_judge.sh                   # 정시 판정 실행·예비 Python 호출
+│   ├── run_all_tests.sh               # 회귀 테스트 23종 한 번에 (마지막 줄 RESULT: 23/23 통과)
+│   ├── test_judge_run.py              # 정시 판정·재수집·알림 경계 테스트
 │   ├── fake_gas_server.js             # (테스트) gas/sheet_mirror.gs 를 그대로 올린 가짜 Apps Script 서버
 │   ├── test_proposals.js · test_skill_review.py  # (v4.20) 제안함 · 매일 Wiki 검토 (가짜 claude·가짜 텔레그램)
-│   └── test_*.{js,py}                 # 회귀 테스트 22종 (네트워크 0회)
+│   └── test_*.{js,py}                 # 회귀 테스트 23종 (네트워크 0회)
 ├── legacy_scripts/                    # (v4.0) 은퇴한 노션 전제 스크립트 보관 (실행 대상 아님)
 ├── docs/tasks/                        # pm-wiki 작업지시서 (날짜-슬러그.md, 워커가 실행) + patches/
 ├── docs/cowork-project-instructions.md # 안내문 — 옛 Cowork 지침 사본(v2.5)은 git 이력에, 운영 지침은 claude.ai 프로젝트 설정
@@ -485,7 +489,7 @@ launchctl load ~/Library/LaunchAgents/com.irichgreen.ytsummarizer.plist
 ### 8. 회귀 테스트
 
 ```bash
-scripts/run_all_tests.sh             # 22종 (all | js | py) — 마지막 줄 RESULT: 22/22 통과, 실패하면 exit 1. 네트워크 0회, 실제 장부·Vault 무관
+scripts/run_all_tests.sh             # 23종 (all | js | py) — 마지막 줄 RESULT: 23/23 통과, 실패하면 exit 1. 네트워크 0회, 실제 장부·Vault 무관
 ```
 
 ---
@@ -504,6 +508,7 @@ scripts/run_all_tests.sh             # 22종 (all | js | py) — 마지막 줄 R
 
 | 버전 | 날짜 | 제목 |
 | :-- | :--- | :--- |
+| **[v4.34.0](docs/changelog/2026-12.md#v4-34-0)** | 2026-12-21 | **⏱️ 정시 실행 판정 자동화 (CC-1221-B)** |
 | **[v4.33.0](docs/changelog/2026-12.md#v4-33-0)** | 2026-12-21 | **📊 자동 후보 점수 비교 · 1주 평가 보고서 (CC-1221-A)** |
 | **[v4.32.3](docs/changelog/2026-12.md#v4-32-3)** | 2026-12-21 | **🗜️ PM 세션 교체는 하루 한 번만** |
 | **[v4.32.2](docs/changelog/2026-12.md#v4-32-2)** | 2026-12-15 | **📅 PM 세션은 날짜가 바뀌면 새로** |
