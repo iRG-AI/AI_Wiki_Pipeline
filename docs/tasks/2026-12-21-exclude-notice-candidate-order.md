@@ -22,7 +22,7 @@
 1. `judge_run.py`
    - excludes 조회 `LIMIT 3` → `LIMIT 10`(한 회차에 3편을 넘으면 빠지지 않게).
    - 함수 하나를 더한다: warn 이면 지금의 `alarm_text(result)`, ok 이면서 `새 exclude: ` 로 시작하는 관찰이 있으면 안내 문구, 아니면 빈 문자열. `main()` 의 두 곳이 이 함수를 쓴다.
-   - 안내 문구: 첫 줄 `ℹ️ [제외 판정] 새 영상 N편 — 오판이면 알려 주세요`, 이어서 영상마다 `- 제목 · 이유 · 토픽` 과 다음 줄 `https://youtu.be/<video_id>`. ⚠️ 를 쓰지 않는다. 관찰 문자열의 끝 `· 대표님 오판 여부 확인 필요` 는 뺀다.
+   - 안내 문구: 첫 줄 `ℹ️ [제외 판정] 새로 제외된 영상 N편 — 오판이면 알려 주세요`, 이어서 영상마다 `- 제목 · 이유 · 토픽` 과 다음 줄 `https://youtu.be/<video_id>`. ⚠️ 를 쓰지 않는다. 관찰 문자열의 끝 `· 대표님 오판 여부 확인 필요` 는 뺀다.
    - verdict · RESULT_JSON · 6시간 창 · 경고 문구는 그대로.
 2. `test_judge_run.py`: `main_with` 로 ① ok + 새 exclude 1편 → 발송 1건, 제목·링크 포함, ⚠️ 없음, 종료 0 ② ok + 6시간보다 오래된 exclude → 발송 0 ③ warn + 새 exclude → 발송 1건(⚠️ 문구 하나에 함께) ④ `--dry-run` + 새 exclude → 발송 0, 미리보기에 문구.
 3. `lib/auto_candidates.js` `listCandidates`: `videos` 의 최근 90일(`created_at`) 저장 수를 `nfc(channel)` 로 세어 각 항목에 `recent_saved` 로 넣고, `recent_saved` 내림차순 → `published_at` 내림차순으로 정렬한 **뒤** `limit` 을 적용한다(SQL 의 LIMIT 는 뺀다). `total`·`in_library` 집계는 그대로.

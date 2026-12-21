@@ -281,7 +281,7 @@ def judge(raw):
                     stamp = stamp.replace(tzinfo=dt.timezone.utc)
                 age = now.astimezone(dt.timezone.utc) - stamp.astimezone(dt.timezone.utc)
                 if dt.timedelta(0) <= age <= dt.timedelta(hours=6):
-                    observations.append('새 exclude: ' + ' · '.join(str(x or '') for x in (row[0], row[1], row[2], row[3])) + ' · 대표님 오판 여부 확인 필요')
+                    observations.append('새 exclude: ' + ' · '.join(x for x in (str(row[0] or ''), str(row[1] or ''), _plain(row[2]), _plain(row[3])) if x) + ' · 대표님 오판 여부 확인 필요')
             except Exception:
                 pass
     for name in (raw.get('xp_open') if isinstance(raw.get('xp_open'), list) else []):
@@ -291,6 +291,18 @@ def judge(raw):
     return {'verdict': 'warn' if problems else 'ok', 'slot': slot.strftime('%Y-%m-%d %H시'),
             'started_at': started.isoformat(timespec='seconds') if started else None,
             'summary': summ, 'problems': problems, 'observations': observations}
+
+
+WHY_KO = {'promo_main': '판매 위주', 'generic': '일반론', 'not_ai': 'AI 와 무관'}
+
+
+def _plain(value):
+    """JSON 배열 문자열(제외 이유·토픽)을 읽을 수 있는 글로."""
+    try:
+        items = json.loads(value)
+    except (TypeError, ValueError):
+        return str(value or '')
+    return ', '.join(WHY_KO.get(str(x), str(x)) for x in items) if isinstance(items, list) else str(value)
 
 
 def _json(value):
@@ -353,11 +365,10 @@ def notice_text(result):
     rows = [x[len('새 exclude: '):].removesuffix(' · 대표님 오판 여부 확인 필요') for x in result['observations'] if x.startswith('새 exclude: ')]
     if not rows:
         return ''
-    out = [f'ℹ️ [제외 판정] 새 영상 {len(rows)}편 — 오판이면 알려 주세요']
+    out = [f'ℹ️ [제외 판정] 새로 제외된 영상 {len(rows)}편 — 오판이면 알려 주세요']
     for row in rows:
-        parts = row.split(' · ')  # id · 제목(· 포함 가능) · 이유 · 토픽
-        vid, topics, why, title = parts[0], parts[-1], parts[-2] if len(parts) > 3 else '', ' · '.join(parts[1:-2] if len(parts) > 3 else parts[1:-1])
-        out += [f'- {title} · {why} · {topics}', f'https://youtu.be/{vid}']
+        vid, _, rest = row.partition(' · ')
+        out += [f'- {rest}', f'https://youtu.be/{vid}']
     return '\n'.join(out)
 
 

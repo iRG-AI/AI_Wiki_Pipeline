@@ -263,7 +263,11 @@ def with_exclude(age_hours, raw=None):
     raw['excludes'] = [['vid12345678', '테스트 영상', '홍보 영상', '["AI"]', ts]]
     return raw
 code, messages, _ = main_with(with_exclude(1))
-check('CC-C ok + 새 exclude → 안내 1건·제목·링크·⚠️ 없음', code == 0 and len(messages) == 1 and '테스트 영상' in messages[0] and 'https://youtu.be/vid12345678' in messages[0] and '⚠️' not in messages[0] and '새 영상 1편' in messages[0])
+check('CC-C ok + 새 exclude → 안내 1건·제목·링크·⚠️ 없음', code == 0 and len(messages) == 1 and '테스트 영상' in messages[0] and 'https://youtu.be/vid12345678' in messages[0] and '⚠️' not in messages[0] and '새로 제외된 영상 1편' in messages[0])
+plain_ex = with_exclude(1); plain_ex['excludes'][0][1:4] = ['제목 · 둘째', '["promo_main", "generic"]', '["AI"]']
+plain_ex['excludes'].append(['vid22222222', '토픽 없음', '["not_ai"]', '[]', plain_ex['excludes'][0][4]])
+code, messages, _ = main_with(plain_ex)
+check('CC-C 이유 코드·토픽 배열을 글로, 빈 토픽은 뺌', len(messages) == 1 and '- 제목 · 둘째 · 판매 위주, 일반론 · AI\nhttps://youtu.be/vid12345678\n- 토픽 없음 · AI 와 무관\nhttps://youtu.be/vid22222222' in messages[0])
 code, messages, _ = main_with(with_exclude(7))
 check('CC-C ok + 6시간 넘은 exclude → 발송 0', code == 0 and not messages)
 warn_ex = with_exclude(1); warn_ex['run_state'] = json.dumps({'outcome': 'ok', 'pending': ['x']})
