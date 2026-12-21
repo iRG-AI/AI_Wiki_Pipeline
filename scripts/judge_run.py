@@ -86,7 +86,7 @@ def collect():
         db = ROOT / 'data/library.db'
         uri = 'file:' + str(db) + '?mode=ro'
         with sqlite3.connect(uri, uri=True, timeout=3) as c:
-            rows = c.execute("SELECT video_id,title,json_extract(quality,'$.why'),topics,summarized_at FROM videos WHERE grade='exclude' ORDER BY summarized_at DESC LIMIT 3").fetchall()
+            rows = c.execute("SELECT video_id,title,json_extract(quality,'$.why'),topics,summarized_at FROM videos WHERE grade='exclude' ORDER BY summarized_at DESC LIMIT 10").fetchall()
         return [list(x) for x in rows]
     put('excludes', excludes)
     def launchctl():
@@ -346,6 +346,21 @@ def alarm_text(result):
     return f"⚠️ [정시 실행 판정] {hh}시 확인 필요\n" + '\n'.join('- ' + x for x in result['problems']) + '\n' + result['summary'] + ('\n' + '\n'.join(result['observations']) if result['observations'] else '')
 
 
+def notice_text(result):
+    """warn 이면 경고 문구, ok 이고 새 exclude 가 있으면 안내 문구, 아니면 빈 문자열."""
+    if result['verdict'] == 'warn':
+        return alarm_text(result)
+    rows = [x[len('새 exclude: '):].removesuffix(' · 대표님 오판 여부 확인 필요') for x in result['observations'] if x.startswith('새 exclude: ')]
+    if not rows:
+        return ''
+    out = [f'ℹ️ [제외 판정] 새 영상 {len(rows)}편 — 오판이면 알려 주세요']
+    for row in rows:
+        parts = row.split(' · ')  # id · 제목(· 포함 가능) · 이유 · 토픽
+        vid, topics, why, title = parts[0], parts[-1], parts[-2] if len(parts) > 3 else '', ' · '.join(parts[1:-2] if len(parts) > 3 else parts[1:-1])
+        out += [f'- {title} · {why} · {topics}', f'https://youtu.be/{vid}']
+    return '\n'.join(out)
+
+
 def crashed_text(code):
     return f'⚠️ [정시 실행 판정 실패] 판정 스크립트가 종료 코드 {code} 로 끝남'
 
@@ -375,7 +390,7 @@ def main(argv):
         result = judge(raw)
         if dry or from_raw:
             print(report(result))
-            message = alarm_text(result) if result['verdict'] == 'warn' else ''
+            message = notice_text(result)
             if message:
                 print('\n알림 미리보기:\n' + message)
             print('RESULT_JSON ' + json.dumps(result, ensure_ascii=False))
@@ -396,7 +411,7 @@ def main(argv):
             result = judge(raw)
             tries += 1
         print(report(result))
-        message = alarm_text(result) if result['verdict'] == 'warn' else ''
+        message = notice_text(result)
         print('RESULT_JSON ' + json.dumps(result, ensure_ascii=False))
         if message and not notify(message):
             return 1

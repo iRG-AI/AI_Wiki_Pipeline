@@ -193,12 +193,44 @@ function run(f, extra = {}) {
       VALUES ('saved','recent-saved','저장됨','Alpha','2026-12-13T16:30:00.000Z','x'),
              ('old','older-saved','오래된 영상','Alpha','2026-12-10T00:00:00.000Z','x')`).run();
     const result = listCandidates(f.db, { days: 14, limit: 1 });
-    check('days 필터·발견일 내림차순·한도 전 전체 집계', () => {
+    check('days 필터·점수순 정렬·한도 전 전체 집계', () => {
       if (result.total !== 2 || result.in_library !== 1 || result.items.length !== 1 || result.items[0].video_id !== 'recent-new') throw new Error(JSON.stringify(result));
     });
     const saved = listCandidates(f.db, { days: 14 }).items.find(row => row.video_id === 'recent-saved');
     check('videos 조인·KST 저장일·채널 저장 건수', () => {
       if (!saved || saved.in_library !== true || saved.saved_date !== '2026-12-14' || saved.saved_count !== 3) throw new Error(JSON.stringify(saved));
+    });
+  }
+
+  {
+    const f = fixture();
+    const now = Date.now();
+    const ago = days => new Date(now - days * 86400000).toISOString();
+    const cand = f.db.prepare(`INSERT INTO auto_candidates(video_id, channel_id, channel, title, published_at, duration_sec, found_at)
+      VALUES (?, ?, ?, ?, ?, 240, ?)`);
+    cand.run('a-new', 'UCA', 'ChA', 'a', ago(1), ago(1));
+    cand.run('b-old', 'UCB', 'ChB', 'b', ago(5), ago(5));
+    cand.run('c-new', 'UCC', 'ChC', 'c', ago(2), ago(1));
+    cand.run('c-old', 'UCC', 'ChC', 'c2', ago(6), ago(1));
+    const vid = f.db.prepare("INSERT INTO videos(record_id, video_id, title, channel, created_at, updated_at) VALUES (?,?,?,?,?,'x')");
+    ['1', '2', '3'].forEach(n => vid.run('b' + n, 'bv' + n, 't', 'ChB', ago(10)));
+    vid.run('a1', 'av1', 't', 'ChA', ago(10));
+    vid.run('c1', 'cv1', 't', 'ChC', ago(10));
+    vid.run('a0', 'av0', 't', 'ChA', ago(100));
+    const all = listCandidates(f.db, { days: 14 });
+    check('저장 많은 채널이 더 늦게 발견된 채널보다 위', () => {
+      if (all.items[0].channel !== 'ChB' || all.items[0].recent_saved !== 3) throw new Error(JSON.stringify(all.items.map(x => [x.video_id, x.recent_saved])));
+    });
+    check('같은 수면 최근 올라온 것이 위', () => {
+      const ids = all.items.map(x => x.video_id);
+      if (ids.join() !== 'b-old,a-new,c-new,c-old') throw new Error(ids.join());
+    });
+    check('90일 전 저장은 세지 않음', () => {
+      if (all.items.find(x => x.video_id === 'a-new').recent_saved !== 1) throw new Error('90일 밖 저장이 셈에 들어감');
+    });
+    check('limit 은 정렬 뒤에 걸림', () => {
+      const one = listCandidates(f.db, { days: 14, limit: 1 });
+      if (one.items.length !== 1 || one.items[0].video_id !== 'b-old' || one.total !== 4) throw new Error(JSON.stringify(one));
     });
   }
 

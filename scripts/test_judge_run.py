@@ -257,6 +257,27 @@ empty_review = json.loads(json.dumps(base)); empty_review['skill_review'] = ''; 
 empty_result = jr.judge(empty_review)
 check('6 빈 dict 수집값에도 다른 이상 사유 유지', any('자료 없음: skill-review' in x for x in empty_result['problems']) and any('outcome: keep this' in x for x in empty_result['problems']))
 
+def with_exclude(age_hours, raw=None):
+    raw = json.loads(json.dumps(raw or base))
+    ts = (now - timedelta(hours=age_hours)).isoformat()
+    raw['excludes'] = [['vid12345678', '테스트 영상', '홍보 영상', '["AI"]', ts]]
+    return raw
+code, messages, _ = main_with(with_exclude(1))
+check('CC-C ok + 새 exclude → 안내 1건·제목·링크·⚠️ 없음', code == 0 and len(messages) == 1 and '테스트 영상' in messages[0] and 'https://youtu.be/vid12345678' in messages[0] and '⚠️' not in messages[0] and '새 영상 1편' in messages[0])
+code, messages, _ = main_with(with_exclude(7))
+check('CC-C ok + 6시간 넘은 exclude → 발송 0', code == 0 and not messages)
+warn_ex = with_exclude(1); warn_ex['run_state'] = json.dumps({'outcome': 'ok', 'pending': ['x']})
+code, messages, _ = main_with(warn_ex)
+check('CC-C warn + 새 exclude → 발송 1건(⚠️ 문구에 함께)', code == 0 and len(messages) == 1 and '⚠️' in messages[0] and '새 exclude' in messages[0])
+dry_sent = []
+jr.notify = lambda msg: dry_sent.append(msg) or True
+jr.collect = lambda: with_exclude(1)
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    code = jr.main(['--dry-run'])
+jr.collect = original_collect
+check('CC-C --dry-run + 새 exclude → 발송 0·미리보기에 문구', code == 0 and not dry_sent and 'ℹ️ [제외 판정]' in buf.getvalue())
+
 # Reissue 8: even a completed log keeps polling while scheduler_alive is true, capped at ten.
 sleeps.clear(); calls = []
 alive = json.loads(json.dumps(base)); alive['scheduler_alive'] = True

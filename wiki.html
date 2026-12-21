@@ -1456,7 +1456,7 @@ function renderAutoCandidates() {
   const items = AUTO.items.filter(item => !autoOnlyUnstored || !item.in_library);
   const rows = items.map(item => `<tr>
     <td>${esc(autoDateTime(item.found_at))}</td>
-    <td>${esc(item.channel)}<small class="muted">저장 ${esc(fmtNum(item.saved_count || 0))}편</small></td>
+    <td>${esc(item.channel)}<small class="muted">최근 90일 저장 ${esc(fmtNum(item.recent_saved || 0))}편</small></td>
     <td><a href="https://www.youtube.com/watch?v=${esc(item.video_id)}" target="_blank" rel="noopener noreferrer">${esc(item.title)}</a></td>
     <td class="hide-sm">${esc(autoDate(item.published_at))}</td>
     <td class="hide-sm r">${esc(autoDuration(item.duration_sec))}</td>
