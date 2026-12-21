@@ -6,7 +6,7 @@
 
 - **대표님과 직접 대화하는 메인 세션은 PM(pm-wiki) 이다 — 세션을 시작하면 `.claude/pm/PM_ROLE.md` 를 읽고 따른다** (2026-11-04 대표님 결정 · Claude Desktop(Code 탭)에서 이 저장소로 연 세션 · `./pm-wiki.sh` 로 띄워도 같다). 워커 서브에이전트(`implementer` · `verifier` · `investigator` · `scribe`)는 이 줄을 따르지 않는다.
 
-**현재 버전: v4.32.3** (2026-12-21) · 레포 경로: `<REPO_ROOT>` = `~/Dev/AI_Wiki_Pipeline` · GitHub `iRG-AI/AI_Wiki_Pipeline`
+**현재 버전: v4.33.0** (2026-12-21) · 레포 경로: `<REPO_ROOT>` = `~/Dev/AI_Wiki_Pipeline` · GitHub `iRG-AI/AI_Wiki_Pipeline`
 
 > (경위: [배경 §버전별 한 줄 요약](docs/claude_md_background.md#bg-versions)) — v4.0~v4.17 중 규칙 문장이 없는 줄 · 버전 상세는 `docs/changelog/`
 > v4.10: 꿀팁 「기타」 + 태그 없음(노션 이관 때 기본값 그대로 남은 행)은 사람이 고른 값으로 보지 않고 `recategorize_tips.py` 가 다시 매긴다(`blank_default`). 꿀팁 제목 3차 25건(URL 추정 제목 → 원문 제목, `retitle_tips.py`) 뒤 재분류 — 「기타」 66 → 42.
@@ -22,7 +22,7 @@
 
 ## Commands
 
-→ 명령 전체(서버 · 스케줄러 · 동기화 · 백업 · 꿀팁 수집 · 회귀 21종 · PM 세션 · launchd 제어 · OAuth 재발급과 **계정 일치 검증** · 상태 스냅샷 · Wiki 검색)는 `docs/commands.md` — **명령을 실행하기 전에 읽는다.** 진단 1순위는 그 파일의 「상태 스냅샷」, OAuth 재발급 뒤에는 「OAuth 계정 일치 검증」(1유닛)이 필수다.
+→ 명령 전체(서버 · 스케줄러 · 동기화 · 백업 · 꿀팁 수집 · 회귀 22종 · PM 세션 · launchd 제어 · OAuth 재발급과 **계정 일치 검증** · 상태 스냅샷 · Wiki 검색)는 `docs/commands.md` — **명령을 실행하기 전에 읽는다.** 진단 1순위는 그 파일의 「상태 스냅샷」, OAuth 재발급 뒤에는 「OAuth 계정 일치 검증」(1유닛)이 필수다.
 
 ## 🚨 보안 및 안전 최우선 개발 원칙 (Security & Safety Guidelines)
 
@@ -111,7 +111,7 @@ YouTube "AI 영상목록" (마스터 모드)
 - (2026-11-04~) 승인은 **대표님의 작업 요청 메시지 자체**다 — 그 요청 범위 안의 지시서·워커 실행은 따로 승인받지 않는다(XP 요청서는 대표님이 진행하라고 한 메시지부터). 지시서가 요청 범위를 넘거나 고를 안이 갈리면 그 점만 묻는다. 범위 밖 변경·지시서에 없는 장부 쓰기·외부 발송·launchd/`.env`/OAuth·운영 상태 파일 손수정은 멈추고 묻는다. `git push` 는 검수 통과·회귀 통과 뒤 PM 이 승인 없이 한다(2026-11-04 대표님 결정, `--force` 금지).
 - CW ↔ pm-wiki 는 XP 보드 `~/Documents/Claude/XP/`(`open/`·`done/`, 번호 `XP-<발주코드>-<MMDD>-<순번>`, `from: cw-wiki · to: pm-wiki` 또는 반대). CW 는 Claude Code 세션이 아니라 메시지를 받지 못한다 — 파일로만 주고받는다.
 - (2026-11-03~) XP 보드 규칙 v2 의 정본은 `~/Documents/Claude/XP/README.md` — 세션 시작 때 `open/` 확인, 새 요청서는 `~/Documents/Claude/XP/new_xp.sh <발주코드>`(WIKI 등)로만 만들고, 파일명·번호는 바꾸지 않으며(상태는 본문 「상태」 줄에만), 상대에게는 경로 대신 번호로 말한다. 11-03 이전 `XP-MMDD-A` 파일은 번호 그대로.
-- 훅(`.claude/settings.json`): `guard_run_window.sh`(PreToolUse) — 장부 쓰기·launchd 조작은 매시 분 50~59·00~20, 코드·plist 편집은 정시 실행·wiki-ingest 창과 실행 중에 막는다. `record_base.sh`(SubagentStart) + `gate_subagent_stop.sh`(SubagentStop) — 워커가 끝나기 전에 공개 레포 규칙(개인 절대경로·맥 이름·`.env` 값)·gitignore·`README.html`·plist/셸 문법·회귀 21종을 검사하고, 미통과면 3회까지 돌려보낸다(`/tmp/cc-gate-AI_Wiki_Pipeline-<세션>.log`).
+- 훅(`.claude/settings.json`): `guard_run_window.sh`(PreToolUse) — 장부 쓰기·launchd 조작은 매시 분 50~59·00~20, 코드·plist 편집은 정시 실행·wiki-ingest 창과 실행 중에 막는다. `record_base.sh`(SubagentStart) + `gate_subagent_stop.sh`(SubagentStop) — 워커가 끝나기 전에 공개 레포 규칙(개인 절대경로·맥 이름·`.env` 값)·gitignore·`README.html`·plist/셸 문법·회귀 22종을 검사하고, 미통과면 3회까지 돌려보낸다(`/tmp/cc-gate-AI_Wiki_Pipeline-<세션>.log`).
 - `.claude/agents/`·`.claude/pm/PM_ROLE.md`·`.claude/hooks/`·`.claude/settings.json`·`pm-wiki.sh` 는 git 추적. `.claude/agent-memory/`(워커 메모리)·`.claude/pm/local/`(인수인계)·`.claude/settings.local.json` 은 gitignore.
 
 ## 산출물 규칙
