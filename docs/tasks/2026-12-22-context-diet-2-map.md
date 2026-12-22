@@ -79,3 +79,4 @@
 | 73 | [문맥 안내] 받으면 「현재 상태」만 갱신(보고에 적지 않는다) | `.claude/pm/PM_ROLE.md` · 1 | `보고에 적지 않는다` |
 | 74 | 버전 부여: 그 전 「버전 유지」 이력 줄은 그대로 | `CLAUDE.md` 산출물 규칙 | `「버전 유지」` |
 | 75 | pgrep 명령 · 인수인계 절 이름 3개 · XP 알림 · claude_history 날짜 | `.claude/pm/PM_ROLE.md` · 5/1/6 · `CLAUDE.md` 산출물 규칙 | `pgrep -f "scheduler.js|wiki_ingest.py|sync_obsidian.py"` |
+| 옛 PM_ROLE 6절 「CW 에 넘길 것은 XP 요청서로 두고 대표님께 알린다」 | .claude/pm/PM_ROLE.md 6절 |
