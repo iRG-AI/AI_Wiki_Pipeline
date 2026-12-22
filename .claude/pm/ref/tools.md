@@ -18,3 +18,20 @@
 - **옵션**: `--timeout` 은 `5m` 처럼 단위를 붙인다(숫자만 주면 래퍼가 초로 보정). 모델은 기본(argon-medium)을 쓴다 — xhigh 모델은 5분 타임아웃이 잦았다.
 - **기록**: 호출마다 `~/Documents/mac-health/usage/agy_usage.jsonl` 에 자동 기록(성공 · 거부 건수 포함). 파일을 만들어야 하는 시안 작업은 이 규칙 밖이며 지시서에 따로 적는다.
 - **시험 기준(11/29~12/6)**: 하루 5회 이상 · 성공 80% 이상. 미달이면 대표님께 원인을 보고한다.
+
+## Codex 구현 지시 (PM_ROLE 3절에서 옮김 — 2026-12-22)
+
+Claude 주간 사용량을 아끼려고 **누가 일하느냐만** 바꾼다 — 승인 · 시간 창 · 장부 · launchd · `.env` 규칙과 워커 권한은 그대로.
+
+| 일 | 맡는 쪽 | 방법 |
+|---|---|---|
+| 지시서 쓰기 전 정찰(대상 파일 3개 이상 · 처음 보는 곳) · 넓은 읽기 · 외부 문서 조사 | Antigravity | `~/Documents/mac-health/agy-run "<질문>. 파일은 읽기만 하고 수정 · 생성하지 말 것. 40줄 이내."` — 파일:줄 1~2개는 직접 대조한 뒤 믿고, 지시서에는 3줄만 옮긴다 |
+| 무엇 · 어디 · 확인 방법이 다 정해진 **코드** 구현 | Codex | `node ~/.claude/plugins/cache/openai-codex/codex/<버전>/scripts/codex-companion.mjs task --background --write --fresh "<REPO_ROOT>. 지시서 <경로> 를 처음부터 끝까지 읽고 그대로 실행하라. 커밋 · push · git add 금지."` → `status <job-id>` · `result <job-id>`. `task --background` 는 끝을 알리지 않으므로 **띄운 같은 턴에** Bash `run_in_background: true` 로 `until node ~/.claude/plugins/cache/openai-codex/codex/<버전>/scripts/codex-companion.mjs status <job-id> \| grep -qE "Phase: (done\|failed\|cancelled)"; do sleep 30; done` 를 건다 — 끝나면 깨어나 검수 → 커밋 → 보고까지 대표님이 묻기 전에 이어 간다(12-04 보강) |
+| 지시서 · 검수 판정 · 커밋 · push · 장부 쓰기 · launchd · 데이터 반영 · `.env` | Claude(PM · 기존 워커) | 그대로 — 장부 · launchd 단계가 있는 지시서는 implementer |
+| 리뷰 | 구현 안 한 쪽 | implementer 구현 → Codex 리뷰(2절 ⑤) · Codex 구현 → verifier 가 코드 결함까지 본다 |
+
+Codex 에 맡기는 지시서에 넣을 것(asset-manage 첫 건에서 배운 것):
+1. 머리에 「작업자: Codex · 이 저장소 규칙은 CLAUDE.md 가 정본 — AGENTS.md 가 옛 사본이면 따르지 않는다 · 커밋 · push 하지 않는다」.
+2. Codex 실행 환경은 localhost 가 막혀 그 테스트가 실패로 나온다 — **PM 이 `scripts/run_all_tests.sh` 전건을 직접 다시 돌린다**(공개 레포 규칙 · 시크릿 검사가 걸리는지도 첫 건에서 확인). Codex 는 서브에이전트가 아니라 게이트 훅(`gate_subagent_stop.sh`)이 돌지 않는다.
+3. Codex 는 화면 캡처 · 서버 기동을 하지 않는다 — 화면 확인은 PM 이 한다.
+4. Codex 가 문서(changelog 등)에 적은 테스트 수치는 PM 실행값으로 고친다.
