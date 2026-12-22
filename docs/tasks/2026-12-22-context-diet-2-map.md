@@ -71,3 +71,11 @@
 | 65 | XP 왕복: 턴마다 open/ · 증빙 회신 · 3라운드 · SendMessage | `.claude/pm/PM_ROLE.md` · 6 | `SendMessage` |
 | 66 | 하지 말 것 | `.claude/pm/PM_ROLE.md` · 7 | `git push --force` |
 | 67 | PM_ROLE 결정 날짜 · 원문 | `.claude/pm/PM_ROLE_background.md` · 결정 날짜 | `2026-11-12` |
+| 68 | PM_ROLE: 직접 읽을 땐 필요한 줄 범위만 · 보고서 전문 붙여 넣기 금지 | `.claude/pm/PM_ROLE.md` · 1 | `필요한 줄 범위만` |
+| 69 | 승인 줄: XP 요청서는 대표님이 진행하라고 한 메시지부터 | `CLAUDE.md` 운영 체계 · `.claude/pm/PM_ROLE.md` · 2 | `진행하라고 한 메시지부터` |
+| 70 | 지시서 한 번에 하나 | `.claude/pm/PM_ROLE.md` · 2 | `지시서 한 번에 하나` |
+| 71 | 절 제목에 항목 개수를 쓰지 않는다 | `.claude/pm/PM_ROLE.md` · 1 | `항목 개수` |
+| 72 | 예약은 새 세션 첫 턴에 다시 걸리므로 예약 때문에 세션을 잇지 않는다 | `.claude/pm/PM_ROLE.md` · 1 | `예약 때문에 세션을 이어 두지` |
+| 73 | [문맥 안내] 받으면 「현재 상태」만 갱신(보고에 적지 않는다) | `.claude/pm/PM_ROLE.md` · 1 | `보고에 적지 않는다` |
+| 74 | 버전 부여: 그 전 「버전 유지」 이력 줄은 그대로 | `CLAUDE.md` 산출물 규칙 | `「버전 유지」` |
+| 75 | pgrep 명령 · 인수인계 절 이름 3개 · XP 알림 · claude_history 날짜 | `.claude/pm/PM_ROLE.md` · 5/1/6 · `CLAUDE.md` 산출물 규칙 | `pgrep -f "scheduler.js|wiki_ingest.py|sync_obsidian.py"` |
