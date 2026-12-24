@@ -7,10 +7,10 @@
 //   1) 후보 = summary_src != 'video' · 건너뜀 표시 없음 · 최신 업로드부터. 'video' 행은 다시 건드리지 않는다
 //   2) 성공 → summary·summary_src video·grade·quality(+resummary_day)·summarized_at·updated_at, wiki_extract → stale(attempts 0, updated_at 그대로)
 //   3) 실패는 대체 요약 없이 기존 요약 그대로 — 삭제·공개 아님·영상 토큰 0 은 건너뜀 표시, 형식 실패는 2회에 건너뜀(updated_at 안 건드림)
-//   4) 429·5xx·하루 분량·영상 입력 꺼짐은 그 실행 중단
+//   4) 401·429·하루 분량·영상 입력 꺼짐은 중단 · 5xx 는 3편 연속이면 중단
 //   5) 실행당 상한 · 태평양시 하루 상한(장부 quality.resummary_day 로 셈) · RESUMMARY=false·VIDEO_SUMMARY=false 면 아무것도 안 함
 //   6) 모델·신규 몫 예약을 요약기에 넘긴다
-//   7) (v4.11) 5xx 는 영상 1편에 RESUMMARY_MAX_5XX(기본 1)회면 중단(요약기에 넘김) · 그 영상 resummary_5xx +1 · 3회면 건너뜀
+//   7) (v4.36) 5xx 는 영상 단위로 넘기고 3편 연속이면 중단 · 성공만 연속 수 초기화 · 연속 구간 첫 영상만 표시
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -49,9 +49,9 @@ const GOOD = (grade = 'keep') => ({ ok: true, summary: '## 영상 개요\n새 �
 const FAIL = (reason) => ({ ok: false, reason });
 
 function harness({ db, details = {}, script = [], env = {}, today = '2026-10-13' }) {
-  const h = { fetched: [], summarized: [], made: [], logs: [] };
+  const h = { fetched: [], summarized: [], made: [], logs: [], sleeps: [] };
   h.run = () => rs.run({
-    db, env, todayKey: () => today, log: (m) => h.logs.push(m), sleep: async () => {},
+    db, env, todayKey: () => today, log: (m) => h.logs.push(m), sleep: async (ms) => h.sleeps.push(ms),
     fetchDetails: async (ids) => { h.fetched.push(ids); const m = {}; for (const id of ids) if (details[id]) m[id] = details[id]; return m; },
     makeSummarizer: (opts) => { h.made.push(opts); return { summarize: async (v) => { h.summarized.push(v.videoId); (h.vs ||= []).push(v); const s = script.shift(); if (!s) throw new Error('대본 없음'); return s; } }; },
   });
@@ -120,28 +120,60 @@ const cases = [
     await harness({ db, details: d, script: [FAIL('bad_json')] }).run();
     assert(Q(db, 'r1').resummary_fail === 2 && Q(db, 'r1').resummary_skip === 'fail:bad_json' && row(db, 'r1').summary === '옛 요약', JSON.stringify(Q(db, 'r1')));
   }],
-  ['중단: 429·5xx·하루 분량·영상 입력 꺼짐 → 그 실행 멈춤 · 표시 안 함', async () => {
-    for (const reason of ['video_http_429', 'video_http_503', 'video_http_0', 'daily_video_cap', 'video_403_repeated', 'VIDEO_SUMMARY=false']) {
+  ['중단: 401·429·하루 분량·영상 입력 꺼짐 → 그 실행 멈춤 · 표시 안 함', async () => {
+    for (const reason of ['video_http_401', 'video_http_429', 'video_http_0', 'daily_video_cap', 'video_403_repeated', 'VIDEO_SUMMARY=false']) {
       const db = makeDb(BASE);
       const h = harness({ db, details: allDetails, script: [FAIL(reason), GOOD()] });
       const r = await h.run();
       assert(r.stopped === reason && h.summarized.length === 1 && !Q(db, 'r-new').resummary_skip && !Q(db, 'r-new').resummary_fail, `${reason}: ${JSON.stringify(r)}`);
-      assert(Q(db, 'r-new').resummary_5xx === (reason === 'video_http_503' ? 1 : undefined), `${reason}: 5xx 표시 ${JSON.stringify(Q(db, 'r-new'))}`);
+      assert(Q(db, 'r-new').resummary_5xx === undefined, `${reason}: 5xx 표시 ${JSON.stringify(Q(db, 'r-new'))}`);
     }
-    assert(rs.classify('video_http_400') === 'fail' && rs.classify('video_403') === 'fail' && rs.classify('privacy:private') === 'skip', '분류');
+    assert(rs.classify('video_http_401') === 'stop' && rs.classify('video_http_400') === 'fail' && rs.classify('video_403') === 'fail' && rs.classify('privacy:private') === 'skip', '분류');
   }],
-  ['(v4.11) 5xx: 그 실행 중단 · 그 영상 resummary_5xx +1 · 3회면 건너뜀(5xx:…) · updated_at 그대로 · 다음 후보로', async () => {
+  ['(v4.36) 5xx: 실행마다 3편 시도 후 중단 · 첫 영상만 resummary_5xx +1 · 3회면 건너뜀 · 다음 후보로', async () => {
     const db = makeDb(BASE);
     for (let i = 1; i <= 3; i++) {
-      const h = harness({ db, details: allDetails, script: [FAIL('video_http_503')] });
+      const h = harness({ db, details: allDetails, script: [FAIL('video_http_503'), FAIL('video_http_503'), FAIL('video_http_503')] });
       const r = await h.run();
-      assert(r.stopped === 'video_http_503' && h.summarized.join() === 'VID_NEW____' && r.done === 0, `${i}: ${JSON.stringify(r)}`);
+      assert(r.stopped === 'video_http_503' && h.summarized.join() === 'VID_NEW____,VID_MID____,VID_BADQ___' && r.done === 0, `${i}: ${JSON.stringify(r)}`);
       assert(Q(db, 'r-new').resummary_5xx === i && Q(db, 'r-new').resummary_last === 'video_http_503', `${i}: ${row(db, 'r-new').quality}`);
+      assert(Q(db, 'r-mid').resummary_5xx === undefined && Q(db, 'r-bad').resummary_5xx === undefined, `${i}: 중복 표시`);
     }
     assert(Q(db, 'r-new').resummary_skip === '5xx:video_http_503' && row(db, 'r-new').updated_at === OLD_TS && row(db, 'r-new').summary === '옛 요약', row(db, 'r-new').quality);
+    assert(row(db, 'r-mid').updated_at === OLD_TS && row(db, 'r-mid').summary === '옛 요약' && row(db, 'r-bad').updated_at === OLD_TS && row(db, 'r-bad').summary === '옛 요약', '실패 영상 갱신');
     const h = harness({ db, details: allDetails, script: [GOOD()], env: { RESUMMARY_PER_RUN: '1' } });
     const r = await h.run();
     assert(r.done === 1 && h.summarized.join() === 'VID_MID____' && library.resummaryRemaining(db) === 2, `${h.summarized.join()} · ${library.resummaryRemaining(db)}`);
+  }],
+  ['(v4.36) 503 뒤 성공이면 계속하고 연속 수 초기화', async () => {
+    const db = makeDb(BASE);
+    const h = harness({ db, details: allDetails, script: [FAIL('video_http_503'), GOOD(), GOOD()], env: { RESUMMARY_PER_RUN: '2' } });
+    const r = await h.run();
+    assert(!r.stopped && r.done === 2 && h.summarized.join() === 'VID_NEW____,VID_MID____,VID_BADQ___' && Q(db, 'r-new').resummary_5xx === 1 && Q(db, 'r-mid').resummary_5xx === undefined, JSON.stringify(r));
+  }],
+  ['(v4.36) 503·성공·503·503 은 성공이 연속 수를 초기화하고 첫 영상만 표시', async () => {
+    const rows = ['a', 'b', 'c', 'd'].map((id, i) => ({ id, vid: `V${i}__________`.slice(0, 11), date: `2026-10-0${4 - i}` }));
+    const db = makeDb(rows);
+    const details = Object.fromEntries(rows.map(r => [r.vid, DET()]));
+    const h = harness({ db, details, script: [FAIL('video_http_503'), GOOD(), FAIL('video_http_503'), FAIL('video_http_503')], env: { RESUMMARY_PER_RUN: '4' } });
+    const r = await h.run();
+    assert(!r.stopped && r.done === 1 && h.summarized.length === 4, JSON.stringify(r));
+    assert(Q(db, 'a').resummary_5xx === 1 && Q(db, 'b').resummary_5xx === undefined && Q(db, 'c').resummary_5xx === 1 && Q(db, 'd').resummary_5xx === undefined, JSON.stringify(rows.map(x => [x.id, Q(db, x.id)])));
+  }],
+  ['(v4.36) 503 3연속 대기는 6초·12초', async () => {
+    const db = makeDb(BASE);
+    const h = harness({ db, details: allDetails, script: [FAIL('video_http_503'), FAIL('video_http_503'), FAIL('video_http_503')], env: { RESUMMARY_PER_RUN: '3' } });
+    const r = await h.run();
+    assert(r.stopped === 'video_http_503' && h.summarized.length === 3 && JSON.stringify(h.sleeps) === '[6000,12000]', `${JSON.stringify(r)} · ${h.sleeps}`);
+  }],
+  ['(v4.36) 503·403·503·503 에서 403 은 연속 수를 바꾸지 않는다', async () => {
+    const rows = ['a', 'b', 'c', 'd'].map((id, i) => ({ id, vid: `V${i}__________`.slice(0, 11), date: `2026-10-0${4 - i}` }));
+    const db = makeDb(rows);
+    const details = Object.fromEntries(rows.map(r => [r.vid, DET()]));
+    const h = harness({ db, details, script: [FAIL('video_http_503'), FAIL('video_http_403'), FAIL('video_http_503'), FAIL('video_http_503')], env: { RESUMMARY_PER_RUN: '4' } });
+    const r = await h.run();
+    assert(r.stopped === 'video_http_503' && h.summarized.length === 4 && r.failed === 1, JSON.stringify(r));
+    assert(Q(db, 'a').resummary_5xx === 1 && Q(db, 'b').resummary_5xx === undefined && Q(db, 'c').resummary_5xx === undefined && Q(db, 'd').resummary_5xx === undefined, JSON.stringify(rows.map(x => [x.id, Q(db, x.id)])));
   }],
   ['(v4.11) 5xx 상한을 요약기에 넘긴다: 기본 1 · RESUMMARY_MAX_5XX 로 조정(0 = 상한 없음)', async () => {
     assert(rs.settings({}).max5xx === 1 && rs.settings({ RESUMMARY_MAX_5XX: '0' }).max5xx === 0 && rs.settings({ RESUMMARY_MAX_5XX: 'x' }).max5xx === 1, '설정');

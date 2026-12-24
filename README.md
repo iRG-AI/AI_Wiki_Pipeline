@@ -1,6 +1,6 @@
 # 🎬 YouTube + 📎 카카오톡·텔레그램 → 로컬 장부 → Obsidian LLM Wiki (+ 구글 시트 미러)
 
-**현재 버전: v4.35.3** (2026-12-22)
+**현재 버전: v4.36.0** (2026-12-25)
 
 YouTube 재생목록의 영상을 **Gemini AI**가 실제 영상을 보고 요약·분류하고, 카카오톡 '나와의 채팅'과 텔레그램 전용 봇 방에 공유해 둔 **AI 자료 링크**를 자동 수집하여
 맥 안의 **로컬 장부**(SQLite 파일 `data/library.db`)에 적재한 뒤, **Obsidian**으로 동기화해 하나의 **LLM Wiki** 지식베이스로 합성하는 자동화 파이프라인입니다.
@@ -145,7 +145,7 @@ flowchart TD
 | 0 | 직전 실행 점검 (v4.2) | `scheduler.js` | `.run_state.json` | 못 보낸 실패·끝나지 못한 실행·9시간 넘는 간격이면 `[직전 실행 점검]` 텔레그램 | 첫 실행·정상이면 생략 |
 | 1 | 대기 큐 소진 | `scheduler.js:flushPendingQueue()` | `pending_playlist_adds.json` | 재생목록 추가 (quota 한도 내) | 큐 비어 있으면 생략. `YOUTUBE_PLAYLIST_SYNC=false` 면 건너뜀 |
 | 2 | YouTube 마스터 인제스트 | `scheduler.js` | 'AI 영상목록' 신규 영상 | 요약(`lib/video_summary.js` 실제 영상 → 안 되면 `geminiSummarize` 설명란) → 토픽 분류(`lib/classifier.js`) → 등급 재판정 → 장부 `videos` 행 → 토픽 재생목록 추가(`YOUTUBE_PLAYLIST_SYNC=true` 일 때만) | 장부 캐시 대조 후 0건 처리 |
-| 2a | 기존분 재요약 (v4.6-b) | `scheduler.js:runResummary()` → `lib/resummarize.js` | 장부 `summary_src != 'video'` 영상(최신 업로드부터) | 요약·등급 교체 + 그 소스 `wiki_extract` stale | 실행당·하루(PT) 상한이 차거나 대상 0이면 생략. 5xx·분량 상한이면 그 실행 재요약 중단(기존 요약 유지) |
+| 2a | 기존분 재요약 (v4.6-b) | `scheduler.js:runResummary()` → `lib/resummarize.js` | 장부 `summary_src != 'video'` 영상(최신 업로드부터) | 요약·등급 교체 + 그 소스 `wiki_extract` stale | 실행당·하루(PT) 상한이 차거나 대상 0이면 생략. 5xx 는 그 영상만 넘기고 3편 연속이면 그 실행 중단(기존 요약 유지) |
 | 2b | 실행 결과 기록 (v4.2) | `scheduler.js` | 1·2 결과 | `.run_state.json` · 저장 0 · Skip 0 · 오류 ≥1 이면 `[실행 실패]` 텔레그램 | 정상이면 기록만 |
 | 3 | 카톡 인제스트 | `kakao_ingest.py --apply --if-new` | `~/Downloads` 최신 CSV | 장부 `tips` 신규 행 | 같은 CSV(mtime)면 장부 조회 없이 즉시 종료 |
 | 3b | 텔레그램 꿀팁 (v4.18) | `telegram_tips_ingest.py --apply` | 전용 봇 `getUpdates`(장부 `meta.tips_bot_offset` 이후) | 장부 `tips` 신규 행 + 봇 방 답장 | `.env TIPS_BOT_TOKEN` 이 없으면 건너뜀. 입구가 막히거나 18시간 동안 수신이 없으면 알림 봇이 따로 알림 |
@@ -376,7 +376,7 @@ AI_Wiki_Pipeline/
 | `RESUMMARY_PER_RUN` |  | (v4.6-b) 정시 실행 1회당 재요약 편수 — 코드 기본값 5 |
 | `RESUMMARY_DAILY_MAX` |  | (v4.6-b) 하루(태평양시) 재요약 편수 — 장부 `quality.resummary_day` 로 센다. 코드 기본값 20 |
 | `RESUMMARY_RESERVE_SECONDS` |  | (v4.13) 재요약이 모델·키별 하루 분량에서 남겨 둘 초 — 분량을 모델·키별로 세므로 코드 기본값 0 |
-| `RESUMMARY_MAX_5XX` |  | (v4.11) 영상 1편에 5xx 가 이 횟수면 재시도 없이 그 실행 재요약 중단 — 코드 기본값 1 (0 = 신규와 같은 8회) |
+| `RESUMMARY_MAX_5XX` |  | (v4.36) 영상 1편에 5xx 가 이 횟수면 다음 후보로 넘김. 성공 없이 3편 연속이면 실행 중단 — 코드 기본값 1 (0 = 신규와 같은 8회) |
 | `CLASSIFY_MODEL` |  | (v4.14) 토픽 분류 모델 — 없으면 `gemini-3.5-flash-lite`. 예전 분류(2.5 Flash)로 되돌릴 때만 지정 |
 | `WIKI_LAN_ALLOW_CIDR` |  | (v3.2) 집 안 전용 Wiki 검색 서버 허용 대역 — 집 안 사설 대역(/16~/32, 쉼표로 여러 개) + 루프백만 접속. 없거나 틀리면 127.0.0.1 전용(fail-closed) |
 | `WIKI_LAN_ASK_DAILY_MAX` |  | (v3.2) 집 안 검색 서버 AI 답변 24시간 총량 (Gemini 무료 한도 보호) — 코드 기본값 20 |
@@ -508,6 +508,7 @@ scripts/run_all_tests.sh             # 23종 (all | js | py) — 마지막 줄 R
 
 | 버전 | 날짜 | 제목 |
 | :-- | :--- | :--- |
+| **[v4.36.0](docs/changelog/2026-12.md#v4-36-0)** | 2026-12-25 | **🔁 재요약 5xx 는 그 영상만 넘기기 (CC-1222-B)** |
 | **[v4.35.3](docs/changelog/2026-12.md#v4-35-3)** | 2026-12-22 | **📉 문맥 다이어트 2 — CLAUDE.md · PM_ROLE.md 줄이기 (CC-1222-A)** |
 | **[v4.35.2](docs/changelog/2026-12.md#v4-35-2)** | 2026-12-21 | **🔢 자동 후보 저장 수가 잘리지 않게 (CC-1221-C)** |
 | **[v4.35.1](docs/changelog/2026-12.md#v4-35-1)** | 2026-12-21 | **ℹ️ 제외 안내 문구를 읽을 수 있는 글로 (CC-1221-C)** |

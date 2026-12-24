@@ -6,7 +6,7 @@
 
 - **대표님과 직접 대화하는 메인 세션은 PM(pm-wiki) 이다 — 세션을 시작하면 `.claude/pm/PM_ROLE.md` 를 읽고 따른다.** 워커 서브에이전트(`implementer` · `verifier` · `investigator` · `scribe`)는 이 줄을 따르지 않는다.
 
-**현재 버전: v4.35.3** (2026-12-22) · 레포 경로: `<REPO_ROOT>` = `~/Dev/AI_Wiki_Pipeline` · GitHub `iRG-AI/AI_Wiki_Pipeline`
+**현재 버전: v4.36.0** (2026-12-25) · 레포 경로: `<REPO_ROOT>` = `~/Dev/AI_Wiki_Pipeline` · GitHub `iRG-AI/AI_Wiki_Pipeline`
 
 > v4.10: 꿀팁 「기타」+태그 없음 재분류(`recategorize_tips.py`)
 > v4.12: `promo_main` 만으론 판매 제외 안 함
@@ -46,7 +46,7 @@
 - 한글은 장부 topics·tags · 재생목록명 · Obsidian 파일명 모두 `.normalize('NFC')`.
 - YouTube 할당량 하루 10,000 유닛, 일 경계 태평양시(KST 16:00). 실패 요청도 소비 → 재생목록 추가 하루 약 190건 상한.
 - 대기 큐 안전장치(중복 미적재 · 연속 실패 10회 중단 · `invalid_grant` 즉시 중단 · dead-letter) 건드리지 말 것.
-- 401/403 은 즉시 중단(재시도 아님). `403 playlistItemsNotAccessible` 은 **계정 불일치부터 의심**(재생목록 삭제 아님, 토큰은 「타이쿤안」 채널로).
+- 401/403 은 즉시 중단(재시도 아님, 영상 403 예외=constraints). `403 playlistItemsNotAccessible` 은 **계정 불일치부터 의심**(재생목록 삭제 아님, 토큰은 「타이쿤안」 채널로).
 - Gemini 429 는 `quotaId` 로 두 종류를 구분, 5xx 는 재시도. Vault 실제 경로는 중첩(`AI LLM Wiki/AI LLM Wiki`).
 
 ### launchd 데몬
